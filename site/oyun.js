@@ -46,9 +46,9 @@
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
     bsl: { dik: 1.05, po: 5,
-      esik: { dis: 1.4, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
+      esik: { dis: 1.4, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 19, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.5 } },
     tbl: { dik: 1.2, po: 1,
-      esik: { dis: 1.4, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+      esik: { dis: 1.4, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 20.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.5 } },
   };
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
   const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
@@ -606,7 +606,7 @@
     // Çizgi sağlam / titrek ±1,5 → ±1 (2026-11-29): serbest atış şut yüzdesinin (Sıcak / Soğuk eller) içinde zaten var
     if (ft !== null && ft >= e.ftUst) c.push({ ad: "Çizgi sağlam", aciklama: "beşin serbest atışı " + yuz(ft), d: 1 });
     if (ft !== null && ft < e.ftAlt) c.push({ ad: "Çizgide titrek", aciklama: "beşin serbest atışı " + yuz(ft), d: -1 });
-    if (top("hr") >= e.hr) c.push({ ad: "İkinci şans", aciklama: "beşin hücum ribaundu " + top("hr").toFixed(1).replace(".", ","), d: 1.5 });
+    if (top("hr") >= e.hr) c.push({ ad: "İkinci şans", aciklama: "beşin hücum ribaundu " + top("hr").toFixed(1).replace(".", ","), d: 2 }); // +1,5 → +2 (2026-11-29): üçlük kurallarıyla gerçek bir takas olsun
     if (top("fl") >= e.fl) c.push({ ad: "Faul sorunu", aciklama: "beşin maç başı faulü " + top("fl").toFixed(1).replace(".", ","), d: -1.5 });
     const az = os.map((o, i) => ((o.dk || 99) < 20 ? i : -1)).filter((i) => i >= 0);
     if (az.length >= 2) c.push({ ad: "Rotasyon oyuncuları", aciklama: "en az 2 oyuncu maç başı 20 dakikadan az oynamış", d: -1.5, kim: az });
