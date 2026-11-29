@@ -46,9 +46,9 @@
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
     bsl: { dik: 1.05, po: 5,
-      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
+      esik: { dis: 1.4, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
     tbl: { dik: 1.2, po: 1,
-      esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+      esik: { dis: 1.4, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
   };
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
   const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
@@ -633,9 +633,9 @@
     const yeni = { "Pota koruyucu var": [[["bl", ">=", e.pota]], "biri ≥" + v(e.pota) + " blok"],
       "Pota boş": [[["bl", ">=", e.potaBos]], "kimse ≥" + v(e.potaBos) + " blok yapmıyor"],
       "Dış şut bol": [[["u3", ">=", e.dis]], "≥" + v(e.dis) + " üçlük atan 3 kişi +2, 4 kişi +3, 5 kişi +4"],
-      "Şutör yok": [[["u3", ">=", e.sutor]], "kimse ≥" + v(e.sutor) + " üçlük atmıyor"],
+      "Şutör yok": [[["u3", ">=", e.sutor]], "kimse ≥" + v(e.sutor) + " üçlük atmıyor", -1.5], // −3 → −1,5 (2026-11-29, kullanıcıyla)
       "Boyalı alan kalabalık": [[["uz", ">=", 1], ["u3", "<", e.boyali]], "en az 3 uzun (mevki 4-5) üçlük atmıyor (<" + v(e.boyali) + ")"] };
-    return (V.uyum || []).map((k) => yeni[k.ad] ? Object.assign({}, k, { kosul: yeni[k.ad][0], aciklama: yeni[k.ad][1] }) : k);
+    return (V.uyum || []).map((k) => yeni[k.ad] ? Object.assign({}, k, { kosul: yeni[k.ad][0], aciklama: yeni[k.ad][1] }, yeni[k.ad][2] !== undefined ? { puan: yeni[k.ad][2] } : {}) : k);
   }
   function etkiBasligi(e) { return ETKI_GRUP[e.ad] || "Takım uyumu"; }
   function klasikDeger(os, uyumlar, takimlar, gercek) { // gercek: gerçek bir takım-sezonun kendi ilk beşi
