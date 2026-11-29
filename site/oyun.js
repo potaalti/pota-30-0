@@ -46,9 +46,9 @@
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
     bsl: { dik: 1.05, po: 5,
-      esik: { dis: 1.4, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 19, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.5 } },
+      esik: { dis: 1.4, pota: 1.1, as: 13.5, st: 5.5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 19, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.5 } },
     tbl: { dik: 1.2, po: 1,
-      esik: { dis: 1.4, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 20.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.5 } },
+      esik: { dis: 1.4, pota: 1.1, as: 14.5, st: 5.5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 20.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.5 } },
   };
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
   const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
@@ -662,9 +662,10 @@
     if (V.uyumSinir && Math.abs(uyumTop) > V.uyumSinir) etkiler.push({ ad: "Uyum sınırı", aciklama: "uyum kurallarının toplamı en çok ±" + V.uyumSinir, d: Math.sign(uyumTop) * V.uyumSinir - uyumTop, uyum: true, sinir: true });
     const ROL_AD = { rb: ["Ribaund alan yok", "beşin ribaundu"], as: ["Top paylaşımı zayıf", "beşin toplam asisti"] };
     const dg = denge(), rol = dg ? { rb: dg.esik.rb, as: dg.esik.asAlt } : V.esik.rol;
+    const rolKat = dg ? { rb: 0.6, as: 1 } : V.denge; // eksik birim başına ceza; Top paylaşımı zayıf 1,5 → 1 (2026-11-29, kullanıcıyla)
     Object.keys(V.denge).forEach((k) => {
       const v = top(k);
-      if (v < rol[k]) etkiler.push({ ad: (ROL_AD[k] || [k])[0], aciklama: (ROL_AD[k] || [k, "beşin " + k])[1] + " " + v.toFixed(1) + " < " + String(rol[k]).replace(".", ","), d: -(rol[k] - v) * V.denge[k] });
+      if (v < rol[k]) etkiler.push({ ad: (ROL_AD[k] || [k])[0], aciklama: (ROL_AD[k] || [k, "beşin " + k])[1] + " " + v.toFixed(1) + " < " + String(rol[k]).replace(".", ","), d: -(rol[k] - v) * rolKat[k] });
     });
     // Top çalma baremi (2026-11-19, kullanıcı): beşin toplam top çalması gerçek ilk beşlerin üst çeyreğindeyse artı,
     // altındaysa eksi yok; sezonda (gerçek takımlara karşı) da geçerli.
