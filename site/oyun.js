@@ -608,12 +608,13 @@
     if (ft !== null && ft < e.ftAlt) c.push({ ad: "Çizgide titrek", aciklama: "beşin serbest atışı " + yuz(ft), d: -1 });
     if (top("hr") >= e.hr) c.push({ ad: "İkinci şans", aciklama: "beşin hücum ribaundu " + top("hr").toFixed(1).replace(".", ","), d: 2 }); // +1,5 → +2 (2026-11-29): üçlük kurallarıyla gerçek bir takas olsun
     if (top("fl") >= e.fl) c.push({ ad: "Faul sorunu", aciklama: "beşin maç başı faulü " + top("fl").toFixed(1).replace(".", ","), d: -1.5 });
-    const az = os.map((o, i) => ((o.dk || 99) < 20 ? i : -1)).filter((i) => i >= 0);
-    if (az.length >= 2) c.push({ ad: "Rotasyon oyuncuları", aciklama: "en az 2 oyuncu maç başı 20 dakikadan az oynamış", d: -1.5, kim: az });
+    // Rotasyon oyuncuları (2 oyuncu <20 dk, −1,5) 2026-11-29'da kalktı (kullanıcıyla): oyunda %1-2 tutuyordu, az dakika zaten
+    // düşük VP demek; gerçek takımlarda da ters (geniş rotasyonlu takımlar daha çok kazanıyor)
     const yildiz = os.reduce((a, o, i) => ((o.vp || 0) > (os[a].vp || 0) ? i : a), 0);
-    if (os[yildiz].tr) c.push({ ad: "Yerli yıldız", aciklama: "beşin en yüksek VP'li oyuncusu Türk", d: 2, kim: [yildiz] });
+    if (os[yildiz].tr) c.push({ ad: "Yerli yıldız", aciklama: "beşin en yüksek VP'li oyuncusu Türk", d: 1, kim: [yildiz] }); // +2 → +1 (2026-11-29)
     const ust = (takimlar || []).map((t, i) => (t && (takimSirasi(t.id) || 99) <= 2 ? i : -1)).filter((i) => i >= 0);
-    if (ust.length >= 2) c.push({ ad: "Kazanan kültürü", aciklama: "en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımlardan", d: 2, kim: ust, takimli: true });
+    // Kazanan kültürü +2 → +1 (2026-11-29): oyuncu gücünde takımın lig sırası payı zaten var
+    if (ust.length >= 2) c.push({ ad: "Kazanan kültürü", aciklama: "en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımlardan", d: 1, kim: ust, takimli: true });
     // Lig emektarı (2026-11-29, kullanıcıyla): en az 2 oyuncu ligde BSL'de 8+, TBL'de 9+ farklı sezon oynamış (TBL verisi 12 sezonluk);
     // oyunda kurulan beşlerin ~%24 / %27'sinde tutar. Gerçek ilk beşlerde de galibiyetle ilişkili (VP sabitken).
     const es = EMEKTAR[S.veri.lig], em = os.map((o, i) => (o.k && sezonSayisi(o.k) >= es ? i : -1)).filter((i) => i >= 0);
