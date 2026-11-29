@@ -34,21 +34,22 @@
   function yerlerOf(taraf, diz) { const d = DZ()[diz || taraf.dizilis] || DZ()[Object.keys(DZ())[0]]; return d.yerler.slice(); }
   const KONUM = [[50, 80], [83, 58], [17, 58], [68, 33], [32, 33]]; // sahada yerlerin konumu (% x, % y), dizilişteki sırayla
   const UYUM_CARPAN = [1, 0.92, 0.7]; // mevki uzaklığı 0 / 1 / 2+ (2026-11-20 kullanıcı: mevki dışı 0,8 → 0,7)
-  // ---- Denge (2026-11-26, kullanıcıyla; Klasik): artılar kolay, eksiler seyrek; akıllı kuran bir tık ödüllenir, yalnız en güçlüyü
-  // alanın sonuçları dalgalanır. Değerler gerçek kullanıcıları (sayaç: BSL 20,3 / %14, TBL 22,5 / %20) taklit eden simülasyonla
-  // ayarlandı. Galibiyet eğrisi (veri/isle.py) eski kurallarla uydurulmuş halinde kalır; ayarlar ona göredir:
-  //   dik: eğri ölçeği bu kata bölünür (güç farkı galibiyete daha çok yansır) · kaydir: sezon modunda eğrinin ortası bu kadar
-  //   güç yukarı (eksi değer zorlaştırır) · po: play-off maçlarında ek güç (düz oyuncunun şampiyonluğu ~%20).
+  // ---- Denge: tek terazi (2026-11-29, kullanıcıyla). Kurulan beşe de gerçek takımlara da aynı kurallar işler (kimya dahil).
+  // Güçten galibiyete giden eğri elle ayarlanmaz: oyun açılınca gerçek takımların güçlerinden ve gerçek kayıtlarından uydurulur
+  // (gercekEgri). Gerçek bir takımı aynen kuran gerçek kaydına yakın oynar, ondan iyisini kuran daha çok kazanır. Normal sezon
+  // ve play-off aynı eğriyle oynanır. Önceki elle ayarlar (kaydırma, diklik, kolaylık, lig eki, play-off eki, play-off'ta kimya ×2,5)
+  // kalktı. Akıllı kuranın ödülü katlanmadan gelir (KATLANMA).
   //   Eşikler: dis/pota artı (üçlük/blok), as/st/ts artı baremleri, tsa Soğuk eller, tk Top kaybı, kul Top yetmiyor,
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
-    bsl: { dik: 1.03, kaydir: -4.185, po: -2.084,
-      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
-    tbl: { dik: 1.2, kaydir: -7.355, po: 3.141,
-      esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+    bsl: { esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
+    tbl: { esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
   };
-  // Kadro kimyası (yalnız kurulan beşe; gerçek takımlara gelmez): 2 oyuncuyla, +2; play-off maçlarında ×2,5 sayılır
-  const KIMYA = { kisi: 2, puan: 2, poKat: 2.5, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
+  // Katlanma (2026-11-29, kullanıcının fikri): ikinci artıdan başlayarak her artı, artıların toplamını %10 büyütür (5 artı ×1,4);
+  // eksiler de öyle. Çok artı toplayan akıllı kurulum bir tık fazla ödüllenir.
+  const KATLANMA = 0.1;
+  // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
+  const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
     "YUNANİSTAN", "BULGARİSTAN", "ARNAVUTLUK", "ROMANYA"];
   // 2026-11-27 kullanıcıyla (eşikler kullanıcının, puanlar Claude'un önerisi; simülasyonla ölçüldü, toplam etki ~+0,1 galibiyet):
@@ -58,8 +59,8 @@
   const YENI_ESIK = { bsl: { ftUst: 0.79, ftAlt: 0.67, hr: 9.5, fl: 14 }, tbl: { ftUst: 0.79, ftAlt: 0.65, hr: 10.5, fl: 14.25 } };
   const TEK_KISI = { bsl: 0.33, tbl: 0.34 }; // Topu tek kişi tutuyor: bir oyuncu beşin top kullanımının bu payından fazlası, −2 (2026-11-27, kullanıcı: BSL %33, TBL %34)
   function denge() { return klasik() ? DENGE[S.veri.lig] : null; }
-  function egriOlcek() { const d = denge(); return S.veri.egri.olcek / (d ? d.dik : 1); }
-  function egriOrta() { const d = denge(); return S.veri.egri.orta - (d ? d.kaydir : 0); }
+  function egriOlcek() { return denge() ? gercekEgri().olcek : S.veri.egri.olcek; }
+  function egriOrta() { return denge() ? gercekEgri().orta : S.veri.egri.orta; }
   const MIN_TR_LIG = { bsl: 1, tbl: 3 };
   const YZ_AD = { kolay: "Kolay", orta: "Orta", zor: "Zor" };
   const AI_GOSTER_MS = 2600; // AI seçince onun beşi sahada bu kadar görünür
@@ -172,7 +173,8 @@
       : "Her turda " + S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
-      "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". Hedef: <b>" + S.veri.mac + "-0</b>.";
+      "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
+      "Artı ve eksiler <b>katlanır</b>: ikinciden başlayarak her artı artıların toplamını %10 büyütür, eksiler de öyle. Gerçek takımlar da aynı kurallarla hesaplanır. Hedef: <b>" + S.veri.mac + "-0</b>.";
   }
 
   function minTr() { return S.minTrOzel !== null ? S.minTrOzel : (MIN_TR_LIG[S.veri.lig] || 2); }
@@ -561,7 +563,7 @@
     if (!kariyerOnbellek[lig]) { const m = {}; S.veri.takimlar.forEach((t) => t.oyuncular.forEach((o) => { (m[o.k] = m[o.k] || []).push(t.id); })); kariyerOnbellek[lig] = m; }
     return kariyerOnbellek[lig][k] || [];
   }
-  function kimyaUyumu(os, takimlar) {
+  function kimyaUyumu(os, takimlar, gercek) {
     const c = [], d = denge(), kisi = d ? KIMYA.kisi : 3, puan = d ? KIMYA.puan : 1; // 2026-11-26 denge: 3 → 2 oyuncu, +1 → +2
     const enAzTr = S.veri.lig === "tbl" ? 4 : 2; // 2026-11-25 kullanıcı: BSL'de 2 Türk'e artı (önce 3)
     const trler = os.map((o, i) => (o.tr ? i : -1)).filter((i) => i >= 0);
@@ -570,7 +572,7 @@
     const balkan = os.map((o, i) => (!o.tr && BALKAN.indexOf(o.ulke) >= 0 ? i : -1)).filter((i) => i >= 0);
     if (d && balkan.length >= 2) c.push({ ad: "Balkan", aciklama: "Balkan ülkelerinden en az 2 yabancı", d: 2, kim: balkan });
     if (d) yeniKurallar(os, takimlar).forEach((x) => c.push(x));
-    if (S.kaynak !== "sabit") { // tek takım-sezon havuzunda herkes zaten aynı kadrodan
+    if (gercek || S.kaynak !== "sabit") { // tek takım-sezon havuzunda herkes zaten aynı kadrodan (gerçek takıma hep işler)
       const kulup = {};
       takimlar.forEach((t, i) => { if (t && t.kulup) (kulup[t.kulup] = kulup[t.kulup] || []).push(i); });
       const kg = Object.values(kulup).filter((l) => l.length >= kisi && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length)[0];
@@ -621,7 +623,7 @@
     return (V.uyum || []).map((k) => yeni[k.ad] ? Object.assign({}, k, { kosul: yeni[k.ad][0], aciklama: yeni[k.ad][1] }) : k);
   }
   function etkiBasligi(e) { return ETKI_GRUP[e.ad] || "Takım uyumu"; }
-  function klasikDeger(os, uyumlar, takimlar) {
+  function klasikDeger(os, uyumlar, takimlar, gercek) { // gercek: gerçek bir takım-sezonun kendi ilk beşi
     const V = S.veri;
     const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0);
     const etkiler = [];
@@ -641,7 +643,7 @@
         etkiler.push({ ad: k.ad, aciklama: k.aciklama + (k.kademe ? " · beşte " + n + " kişi" : ""), d: d, uyum: true, kim: k.en_az !== undefined ? kim : null }); uyumTop += d;
       }
     });
-    if (takimlar) kimyaUyumu(os, takimlar).forEach((k) => { etkiler.push({ ad: k.ad, aciklama: k.aciklama, d: k.d, uyum: true, kim: k.kim, sezonlu: k.sezonlu, takimli: k.takimli, takim: k.takim }); uyumTop += k.d; });
+    if (takimlar) kimyaUyumu(os, takimlar, gercek).forEach((k) => { etkiler.push({ ad: k.ad, aciklama: k.aciklama, d: k.d, uyum: true, kim: k.kim, sezonlu: k.sezonlu, takimli: k.takimli, takim: k.takim }); uyumTop += k.d; });
     if (V.uyumSinir && Math.abs(uyumTop) > V.uyumSinir) etkiler.push({ ad: "Uyum sınırı", aciklama: "uyum kurallarının toplamı en çok ±" + V.uyumSinir, d: Math.sign(uyumTop) * V.uyumSinir - uyumTop, uyum: true, sinir: true });
     const ROL_AD = { rb: ["Ribaund alan yok", "beşin ribaundu"], as: ["Top paylaşımı zayıf", "beşin toplam asisti"] };
     const dg = denge(), rol = dg ? { rb: dg.esik.rb, as: dg.esik.asAlt } : V.esik.rol;
@@ -683,8 +685,45 @@
       const enK = os.reduce((a, o, i) => ((o.kul || 0) > (os[a].kul || 0) ? i : a), 0);
       if ((os[enK].kul || 0) / kul > TEK_KISI[S.veri.lig]) etkiler.push({ ad: "Topu tek kişi tutuyor", aciklama: "en çok top kullananın beşteki payı %" + Math.round(100 * (os[enK].kul || 0) / kul), d: -2, kim: [enK] });
     }
+    if (dg) { // Katlanma (2026-11-29): ikinci artıdan başlayarak her artı artıların toplamını %10 büyütür; eksiler de öyle
+      const art = etkiler.filter((e) => e.d > 0), eks = etkiler.filter((e) => e.d < 0);
+      const kA = 1 + KATLANMA * Math.max(0, art.length - 1), kE = 1 + KATLANMA * Math.max(0, eks.length - 1);
+      const d = (kA - 1) * art.reduce((a, e) => a + e.d, 0) + (kE - 1) * eks.reduce((a, e) => a + e.d, 0), x = (k) => k.toFixed(1).replace(".", ",");
+      if (Math.abs(d) > 1e-9) etkiler.push({ ad: "Katlanma", aciklama: art.length + " artı ×" + x(kA) + " · " + eks.length + " eksi ×" + x(kE), d: d, katlanma: true });
+    }
     const R = os.reduce((a, o, i) => a + o.g * uyumlar[i], 0) + etkiler.reduce((a, e) => a + e.d, 0) + gizli;
     return { etkiler: etkiler, R: R };
+  }
+  // ---- gerçek eğri (2026-11-29, tek terazi) ----
+  // Biten sezonların gerçek takımları (en az 10 maç): ilk beşleri (en çok süre alan 5) bütün kurallarla, kendi kimyalarıyla hesaplanır.
+  // Güçler ve galibiyet oranları ayrı ayrı sıralanıp k. en güçlü k. en yüksek oranla eşlenir (güç ölçümündeki gürültü eğimi
+  // düzleştirmesin), p = 1 / (1 + e^(−(güç − orta) / ölçek)) en küçük kareyle uydurulur. Kural eklenince kendiliğinden yenilenir.
+  function gercekIlkBes(t) { return t.oyuncular.slice().sort((a, b) => b.dk * b.mac - a.dk * a.mac || a.k - b.k).slice(0, 5); }
+  function gercekGuc(t) { return klasikDeger(gercekIlkBes(t), [1, 1, 1, 1, 1], [t, t, t, t, t], true).R; }
+  const egriOnbellek = {};
+  function gercekEgri() {
+    const lig = S.veri.lig;
+    if (egriOnbellek[lig]) return egriOnbellek[lig];
+    const R = [], w = [];
+    S.veri.takimlar.forEach((t) => {
+      if (t.devam || !t.gercek) return;
+      const x = t.gercek.split("-").map(Number);
+      if (x[0] + x[1] < 10) return;
+      R.push(Math.round(gercekGuc(t) * 1e6) / 1e6); w.push(x[0] / (x[0] + x[1]));
+    });
+    R.sort((a, b) => a - b); w.sort((a, b) => a - b);
+    const hata = (o, s) => { let h = 0; for (let i = 0; i < R.length; i++) { const f = w[i] - 1 / (1 + Math.exp(-(R[i] - o) / s)); h += f * f; } return h; };
+    let en = null;
+    const tara = (o0, o1, s0, s1, adim) => {
+      for (let i = 0; o0 + i * adim <= o1 + 1e-9; i++) for (let j = 0; s0 + j * adim <= s1 + 1e-9; j++) {
+        const o = o0 + i * adim, s = s0 + j * adim, h = hata(o, s);
+        if (!en || h < en.h) en = { h: h, o: o, s: s };
+      }
+    };
+    tara(Math.floor(R[0]), Math.ceil(R[R.length - 1]), 4, 40, 1);
+    let e = en; tara(e.o - 1, e.o + 1, Math.max(1, e.s - 1), e.s + 1, 0.1);
+    e = en; tara(e.o - 0.1, e.o + 0.1, Math.max(1, e.s - 0.1), e.s + 0.1, 0.01);
+    return (egriOnbellek[lig] = { orta: Math.round(en.o * 100) / 100, olcek: Math.round(en.s * 100) / 100 });
   }
 
   // Skor (2026-11-29, kullanıcı: "skorlar gerçekçi görünsün"): sayı farkı, ortalaması maç başı olasılıktan gelen ve sapması 12,7
@@ -741,7 +780,7 @@
   }
   function enIyiSecimK(h) { const e = h.satirlar.slice().sort((a, b) => b.guc - a.guc)[0]; return e.p.o.ad + " · " + e.p.t.ad + " " + e.p.t.sezon + " (güç " + e.guc.toFixed(1) + ")"; }
   function enZayifK(h) {
-    const adaylar = h.etkiler.filter((e) => e.d < 0 && !e.sinir).map((e) => ({ metin: e.ad + " (" + e.aciklama + ")", d: e.d }));
+    const adaylar = h.etkiler.filter((e) => e.d < 0 && !e.sinir && !e.katlanma).map((e) => ({ metin: e.ad + " (" + e.aciklama + ")", d: e.d }));
     h.satirlar.forEach((s) => { if (s.uyum < 1) adaylar.push({ metin: s.p.o.ad + " mevkisi dışında (" + mevkiYaz(s.p.o) + " → " + yerAdi(s.yer) + ")", d: -s.kayip }); });
     if (adaylar.length) { adaylar.sort((a, b) => a.d - b.d); return adaylar[0].metin + " · " + adaylar[0].d.toFixed(1); }
     const z = h.satirlar.slice().sort((a, b) => a.guc - b.guc)[0];
@@ -820,10 +859,9 @@
       const tum = sirada[r] || sirada[Math.max(1, r - 1)] || [], uygun = tum.filter((i) => !kulup[V.takimlar[i].kulup]), l = uygun.length ? uygun : tum;
       const i = l[Math.floor(rng() * l.length)], t = V.takimlar[i];
       kulup[t.kulup] = 1;
-      const bes = t.oyuncular.slice().sort((a, b) => b.dk * b.mac - a.dk * a.mac || a.k - b.k).slice(0, 5);
-      aday[r] = { ad: t.ad, sezon: t.sezon, logo: t.logo, t: t, gercekSira: r, R: klasik() ? klasikDeger(bes, [1, 1, 1, 1, 1]).R : 0, A: havuz ? havuz[i].A : null };
+      aday[r] = { ad: t.ad, sezon: t.sezon, logo: t.logo, t: t, gercekSira: r, R: klasik() ? gercekGuc(t) : 0, A: havuz ? havuz[i].A : null }; // tek terazi: bütün kurallarla
     }
-    const biz = S.taraflar.map((t, j) => ({ ad: t.ad, sezon: "", logo: "", biz: true, j: j, R: hesaplar[j].R + (klasik() ? (V.egri.kolay || 0) + (V.egri.ligEk || 0) : 0), A: hesaplar[j].A }));
+    const biz = S.taraflar.map((t, j) => ({ ad: t.ad, sezon: "", logo: "", biz: true, j: j, R: hesaplar[j].R, A: hesaplar[j].A })); // tek terazi: ek yok
     if (denge()) return ligSezonuEsit(hesaplar, aday, biz, tipik, T, rng);
     // kurulan beşlerin maçları: bütün adaylarla ikişer (biri iç saha), birbirleriyle ikişer
     const rakipBilgi = (x) => ({ ad: x.ad, sezon: x.sezon || (x.biz ? "kurulan beş" : ""), logo: x.logo || "" });
@@ -868,10 +906,10 @@
   }
   // Lig modu, Klasik (2026-11-26 kullanıcı: "lig modu ile sezon modu eşit olsun, play-off'lar simüle olsun, 32-0'sa zaten
   // şampiyon olsun"): kurulan beşin normal sezonu sezon modunun birebir aynısı (aynı simülasyon, aynı kayıt). Maçlar tablodaki
-  // gerçek takımlara dağıtılır: en ağır yenilgiler en güçlü rakiplere. Sıra kayıttan, play-off gerçek güçlerle; play-off'ta
-  // kurulan beşe DENGE.po ek güç ve kadro kimyası ×KIMYA.poKat. İki kişide aralarındaki iki maç kayda girer (son iki maçın yerine).
+  // gerçek takımlara dağıtılır: en ağır yenilgiler en güçlü rakiplere. Sıra kayıttan, play-off gerçek güçlerle, normal sezonla
+  // aynı eğriyle (tek terazi). İki kişide aralarındaki iki maç kayda girer (son iki maçın yerine).
   function ligSezonuEsit(hesaplar, aday, biz, tipik, T, rng) {
-    const V = S.veri, N = V.mac, d = denge();
+    const V = S.veri, N = V.mac;
     const rakipBilgi = (x) => ({ ad: x.ad, sezon: x.sezon || (x.biz ? "kurulan beş" : ""), logo: x.logo || "" });
     const kayit = S.taraflar.map((t, j) => simuleK(t, hesaplar[j]).map((m) => Object.assign({}, m)));
     const aradaki = [], bizMac = [];
@@ -914,11 +952,7 @@
       x.g = Math.max(alt, Math.min(ust, Math.round(tipik[i + 1] * N))); x.m = N - x.g; ust = x.g;
       x.at = (x.t.net || 0) * N; x.ye = 0;
     });
-    // play-off gücü: lig farkı (kolaylık + lig eki) + denge kaydırması + play-off eki + kimyanın fazlası
-    biz.forEach((b, j) => {
-      const kim = hesaplar[j].etkiler.filter((e) => KIMYA.adlar.indexOf(e.ad) >= 0 && e.d > 0).reduce((a, e) => a + e.d, 0);
-      b.R += d.kaydir + d.po + (KIMYA.poKat - 1) * kim;
-    });
+    // play-off: normal sezonla aynı güç, aynı eğri (2026-11-29 tek terazi; play-off eki ve kimya ×2,5 kalktı)
     return { tablo: tablo, maclar: maclar, po: playoff(tablo, rng), takimlar: biz, sezon: "tarihî", cikan: [], aradaki: aradaki, tarihi: true };
   }
   function seri(a, b) { return klasik() ? seriK(a, b) : seriM(a, b); }
@@ -1186,7 +1220,7 @@
       py += 116;
     });
     // artılar / eksiler
-    const et = (r.h && r.h.etkiler) || [], arti = et.filter((e) => e.d > 0.05).map((e) => e.ad), eksi = et.filter((e) => e.d < -0.05).map((e) => e.ad);
+    const et = ((r.h && r.h.etkiler) || []).filter((e) => !e.katlanma), arti = et.filter((e) => e.d > 0.05).map((e) => e.ad), eksi = et.filter((e) => e.d < -0.05).map((e) => e.ad);
     if (arti.length) yaz(sigdir("＋ " + arti.join(" · "), W - 128, GF(600, 26)), 64, py + 30, GF(600, 26), RK.yesil);
     if (eksi.length) yaz(sigdir("− " + eksi.join(" · "), W - 128, GF(600, 26)), 64, py + (arti.length ? 70 : 30), GF(600, 26), RK.kirmizi);
     yaz("pota-30-0.web.app", 64, H - 44, GF(700, 28), RK.vurgu);
@@ -1899,6 +1933,6 @@
         if (lg.takimlar[0].g !== g) farkli++; if (g === N && !lg.takimlar[0].sampiyon) kusSampDegil++;
       }
     } finally { Object.assign(S, eski); }
-    return { ort: top / n, sd: Math.sqrt(kare / n - (top / n) ** 2), kusursuz: 100 * kus / n, sampiyon: 100 * samp / n, ligSezonFarkli: farkli, kusursuzAmaSampiyonDegil: kusSampDegil };
+    return { ort: top / n, sd: Math.sqrt(kare / n - (top / n) ** 2), kusursuz: 100 * kus / n, sampiyon: 100 * samp / n, ligSezonFarkli: farkli, kusursuzAmaSampiyonDegil: kusSampDegil, egri: egriOnbellek[lig] };
   };
 })();
