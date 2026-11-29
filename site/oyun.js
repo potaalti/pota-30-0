@@ -932,13 +932,13 @@
       const fikstur = [];
       for (let r = 1; r <= T; r++) if (!bizYer[r]) { fikstur.push({ ev: 1, rakip: aday[r] }); fikstur.push({ ev: -1, rakip: aday[r] }); }
       fikstur.sort((x, y) => y.rakip.R - x.rakip.R); // güçlüden zayıfa
-      const fark = (m) => (m.g ? 1 : -1) * (m.biz - m.onlar);
+      const fark = (m) => m.biz - m.onlar; // işaretli fark (2026-11-29 düzeltme: önce farkın büyüklüğüne bakıyordu, en farklı yenilgi de galibiyet de en zayıfa gidiyordu)
       const sonuc = kayit[j].slice().sort((x, y) => fark(x) - fark(y)); // ağır yenilgiden rahat galibiyete
       const ekle = (m) => { b.at += m.biz; b.ye += m.onlar; if (m.g) b.g++; else b.m++; maclar[j].push(m); };
-      fikstur.forEach((f, i) => { const m = sonuc[i]; ekle({ g: m.g, biz: m.biz, onlar: m.onlar, uz: 0, ev: f.ev, rakip: rakipBilgi(f.rakip), p: hesaplar[j].p }); });
+      fikstur.forEach((f, i) => { const m = sonuc[i]; ekle({ g: m.g, biz: m.biz, onlar: m.onlar, uz: m.uz || 0, ev: f.ev, rakip: rakipBilgi(f.rakip), p: hesaplar[j].p }); });
       bizMac.forEach((x) => {
         const ev = x.ev === j ? 1 : -1, bizS = ev > 0 ? x.m.as : x.m.bs, onS = ev > 0 ? x.m.bs : x.m.as;
-        ekle({ g: bizS > onS, biz: bizS, onlar: onS, uz: 0, ev: ev, rakip: rakipBilgi(biz[1 - j]), p: ev > 0 ? x.m.p : 1 - x.m.p });
+        ekle({ g: bizS > onS, biz: bizS, onlar: onS, uz: x.m.uz || 0, ev: ev, rakip: rakipBilgi(biz[1 - j]), p: ev > 0 ? x.m.p : 1 - x.m.p });
       });
       for (let i = maclar[j].length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); const x = maclar[j][i]; maclar[j][i] = maclar[j][k]; maclar[j][k] = x; }
       b.kusursuz = b.g === N;
