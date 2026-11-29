@@ -258,6 +258,7 @@
   }
   function cevirYap(atlama) { // izinler denetlendikten sonra çark
     let hedef;
+    const oyun = S; // çark dönerken lig ya da mod değişirse (yeni oyun) eski çarkın takımı yeni oyuna düşmesin (2026-11-29)
     const k = S.takim && S.takim.kulup, sz = S.takim && S.takim.sezon;
     if (atlama === "sezon") hedef = cek((x) => x.kulup === k);
     else if (atlama === "takim") hedef = cek((x) => x.sezon === sz && x.kulup !== k);
@@ -268,6 +269,7 @@
     let adim = 0;
     ciz();
     const tik = setInterval(() => {
+      if (S !== oyun) { clearInterval(tik); return; }
       adim++;
       if (adim < 12) makaraCiz(gorsel[Math.floor(Math.random() * gorsel.length)], true);
       else { clearInterval(tik); S.cevriliyor = false; makaraCiz(hedef, false); takimGeldi(hedef); }
@@ -292,10 +294,11 @@
     }
     if (++S.bosCevir > 25) return;
     toast("Bu kadroda " + (taraf.ad === "Sen" ? "sana" : taraf.ad + " için") + " uygun oyuncu yok, yeniden çevriliyor");
+    const oyun = S; // bu arada yeni oyun başladıysa eski oyunun çarkı çevrilmez
     if (S.cift && S.turdaSecen.length) { // öbür taraf bu kadrodan seçtiyse yalnız bu tarafa yeni kadro çekilir
-      setTimeout(() => { const t = cek(); if (t) takimGeldi(t); }, 700); return;
+      setTimeout(() => { if (S !== oyun) return; const t = cek(); if (t) takimGeldi(t); }, 700); return;
     }
-    S.takim = null; setTimeout(() => cevir(false), 700);
+    S.takim = null; setTimeout(() => { if (S === oyun) cevir(false); }, 700);
   }
 
   function yerlestir(i) {
