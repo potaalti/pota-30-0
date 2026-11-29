@@ -41,7 +41,8 @@
   // Lig başına iki ayar kaldı, ikisi de kullanıcının hedefi için (2026-11-29; gerçekçi oyuncu simülasyonuyla ölçüldü):
   //   dik: eğrinin ölçeği bu kata bölünür (güç farkı galibiyete biraz daha çok yansır). Amaç: 30-0 ile 32-0 iki ligde
   //        aşağı yukarı aynı sıklıkta (kullanıcı: en çok 0,1-0,2 puan fark). Ölçüm (son kural düzeniyle): BSL %0,50, TBL %0,42.
-  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%20 (ölçüm: BSL %20,4, TBL %19,8).
+  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%22 (kullanıcı, 2026-11-29; önce ~%20).
+  //        Ölçüm: BSL %22,4, TBL %22,1 (yalnız VP'ye bakan %18 / %15, en iyi oynayan %36 / %26).
   //        BSL'de büyük: gerçek şampiyonlar da aynı kurallarla (şut isabeti, kimya) güçlü.
   //   Eşikler: dis/pota artı (üçlük/blok), as/st/ts artı baremleri, tsa Soğuk eller, tk Top kaybı, kul Top yetmiyor,
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
@@ -52,9 +53,9 @@
   //   3. Görülme: oyunda kurulan beşlerde artılar ~%15-60, eksiler ~%5-25 görülsün; hiçbir kural kaybolmasın.
   //   4. Karar: kurallara bakan oyuncu ile bakmayan arasında fark yaratsın.
   const DENGE = {
-    bsl: { dik: 1.2, po: 8.5,
+    bsl: { dik: 1.2, po: 9.5,
       esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5.5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 22.5, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
-    tbl: { dik: 1.25, po: 3.5,
+    tbl: { dik: 1.25, po: 4.75,
       esik: { dis: 1.1, pota: 1.1, as: 15.5, st: 5.5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 23.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
   };
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
