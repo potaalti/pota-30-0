@@ -40,12 +40,12 @@
   // ve play-off aynı eğriyle oynanır. Önceki elle ayarlar (kaydırma, kolaylık, lig eki, play-off'ta kimya ×2,5) kalktı.
   // Lig başına iki ayar kaldı, ikisi de kullanıcının hedefi için (2026-11-29; gerçekçi oyuncu simülasyonuyla ölçüldü):
   //   dik: eğrinin ölçeği bu kata bölünür (güç farkı galibiyete biraz daha çok yansır). Amaç: 30-0 ile 32-0 iki ligde
-  //        aşağı yukarı aynı sıklıkta (kullanıcı: en çok 0,1-0,2 puan fark). Ölçüm: BSL %0,47, TBL %0,49.
-  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%20 (ölçüm: BSL %20,1, TBL %20,2).
+  //        aşağı yukarı aynı sıklıkta (kullanıcı: en çok 0,1-0,2 puan fark). Ölçüm (Lig emektarıyla): BSL %0,44, TBL %0,49.
+  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%20 (ölçüm: BSL %19,8, TBL %19,4).
   //   Eşikler: dis/pota artı (üçlük/blok), as/st/ts artı baremleri, tsa Soğuk eller, tk Top kaybı, kul Top yetmiyor,
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
-    bsl: { dik: 1.05, po: 4.5,
+    bsl: { dik: 1.05, po: 5,
       esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
     tbl: { dik: 1.2, po: 1,
       esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
@@ -59,6 +59,7 @@
   // Faul sorunu −1,5 (faul ≥14 / ≥14,25), Rotasyon oyuncuları −1,5 (en az 2 oyuncu <20 dk), Yerli yıldız +2 (en yüksek VP'li Türk),
   // Kazanan kültürü +2 (en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımdan). Kadro kimyası gibi yalnız kurulan beşlere işler.
   const YENI_ESIK = { bsl: { ftUst: 0.79, ftAlt: 0.67, hr: 9.5, fl: 14 }, tbl: { ftUst: 0.79, ftAlt: 0.65, hr: 10.5, fl: 14.25 } };
+  const EMEKTAR = { bsl: 8, tbl: 9 }; // Lig emektarı: ligde bu kadar farklı sezon oynamış oyuncu (2026-11-29, kullanıcıyla)
   const TEK_KISI = { bsl: 0.33, tbl: 0.34 }; // Topu tek kişi tutuyor: bir oyuncu beşin top kullanımının bu payından fazlası, −2 (2026-11-27, kullanıcı: BSL %33, TBL %34)
   function denge() { return klasik() ? DENGE[S.veri.lig] : null; }
   function egriOlcek() { const d = denge(); return d ? gercekEgri().olcek / d.dik : S.veri.egri.olcek; }
@@ -559,6 +560,12 @@
   // Yalnız kurulan beşlere işler (takimlar verilince); gerçek takımlar ve eğri bunlarsız.
   // Kulüp ruhu: aynı kulübün farklı sezonlarından üç seçim (forma ortak, birlikte oynamamış olabilirler).
   // Eski takım arkadaşları: üç oyuncu kariyerlerinin bir sezonunda aynı kadroda oynamış (hangi takımdan seçildikleri fark etmez).
+  const sezonOnbellek = {};
+  function sezonSayisi(k) { // oyuncunun ligde oynadığı farklı sezon sayısı
+    const lig = S.veri.lig;
+    if (!sezonOnbellek[lig]) { const m = {}; S.veri.takimlar.forEach((t) => t.oyuncular.forEach((o) => { (m[o.k] = m[o.k] || new Set()).add(t.sezon); })); sezonOnbellek[lig] = m; }
+    return sezonOnbellek[lig][k] ? sezonOnbellek[lig][k].size : 0;
+  }
   const kariyerOnbellek = {};
   function kariyer(k) { // oyuncu kimliği → oynadığı takım-sezonlar
     const lig = S.veri.lig;
@@ -605,6 +612,10 @@
     if (os[yildiz].tr) c.push({ ad: "Yerli yıldız", aciklama: "beşin en yüksek VP'li oyuncusu Türk", d: 2, kim: [yildiz] });
     const ust = (takimlar || []).map((t, i) => (t && (takimSirasi(t.id) || 99) <= 2 ? i : -1)).filter((i) => i >= 0);
     if (ust.length >= 2) c.push({ ad: "Kazanan kültürü", aciklama: "en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımlardan", d: 2, kim: ust, takimli: true });
+    // Lig emektarı (2026-11-29, kullanıcıyla): en az 2 oyuncu ligde BSL'de 8+, TBL'de 9+ farklı sezon oynamış (TBL verisi 12 sezonluk);
+    // oyunda kurulan beşlerin ~%24 / %27'sinde tutar. Gerçek ilk beşlerde de galibiyetle ilişkili (VP sabitken).
+    const es = EMEKTAR[S.veri.lig], em = os.map((o, i) => (o.k && sezonSayisi(o.k) >= es ? i : -1)).filter((i) => i >= 0);
+    if (em.length >= 2) c.push({ ad: "Lig emektarı", aciklama: "en az 2 oyuncu ligde " + es + "+ sezon oynamış", d: 2, kim: em });
     return c;
   }
   const ETKI_BASLIK = ["Hücum", "Savunma", "Takım uyumu"];
