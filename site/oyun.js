@@ -37,17 +37,19 @@
   // ---- Denge: tek terazi (2026-11-29, kullanıcıyla). Kurulan beşe de gerçek takımlara da aynı kurallar işler (kimya dahil).
   // Güçten galibiyete giden eğri elle ayarlanmaz: oyun açılınca gerçek takımların güçlerinden ve gerçek kayıtlarından uydurulur
   // (gercekEgri). Gerçek bir takımı aynen kuran gerçek kaydına yakın oynar, ondan iyisini kuran daha çok kazanır. Normal sezon
-  // ve play-off aynı eğriyle oynanır. Önceki elle ayarlar (kaydırma, diklik, kolaylık, lig eki, play-off eki, play-off'ta kimya ×2,5)
-  // kalktı. Akıllı kuranın ödülü katlanmadan gelir (KATLANMA).
+  // ve play-off aynı eğriyle oynanır. Önceki elle ayarlar (kaydırma, kolaylık, lig eki, play-off'ta kimya ×2,5) kalktı.
+  // Lig başına iki ayar kaldı, ikisi de kullanıcının hedefi için (2026-11-29; gerçekçi oyuncu simülasyonuyla ölçüldü):
+  //   dik: eğrinin ölçeği bu kata bölünür (güç farkı galibiyete biraz daha çok yansır). Amaç: 30-0 ile 32-0 iki ligde
+  //        aşağı yukarı aynı sıklıkta (kullanıcı: en çok 0,1-0,2 puan fark). Ölçüm: BSL %0,47, TBL %0,49.
+  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%20 (ölçüm: BSL %20,1, TBL %20,2).
   //   Eşikler: dis/pota artı (üçlük/blok), as/st/ts artı baremleri, tsa Soğuk eller, tk Top kaybı, kul Top yetmiyor,
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
-    bsl: { esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
-    tbl: { esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+    bsl: { dik: 1.05, po: 4.5,
+      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
+    tbl: { dik: 1.2, po: 1,
+      esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
   };
-  // Katlanma (2026-11-29, kullanıcının fikri): ikinci artıdan başlayarak her artı, artıların toplamını %10 büyütür (5 artı ×1,4);
-  // eksiler de öyle. Çok artı toplayan akıllı kurulum bir tık fazla ödüllenir.
-  const KATLANMA = 0.1;
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
   const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
@@ -59,7 +61,7 @@
   const YENI_ESIK = { bsl: { ftUst: 0.79, ftAlt: 0.67, hr: 9.5, fl: 14 }, tbl: { ftUst: 0.79, ftAlt: 0.65, hr: 10.5, fl: 14.25 } };
   const TEK_KISI = { bsl: 0.33, tbl: 0.34 }; // Topu tek kişi tutuyor: bir oyuncu beşin top kullanımının bu payından fazlası, −2 (2026-11-27, kullanıcı: BSL %33, TBL %34)
   function denge() { return klasik() ? DENGE[S.veri.lig] : null; }
-  function egriOlcek() { return denge() ? gercekEgri().olcek : S.veri.egri.olcek; }
+  function egriOlcek() { const d = denge(); return d ? gercekEgri().olcek / d.dik : S.veri.egri.olcek; }
   function egriOrta() { return denge() ? gercekEgri().orta : S.veri.egri.orta; }
   const MIN_TR_LIG = { bsl: 1, tbl: 3 };
   const YZ_AD = { kolay: "Kolay", orta: "Orta", zor: "Zor" };
@@ -174,7 +176,7 @@
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
-      "Artı ve eksiler <b>katlanır</b>: ikinciden başlayarak her artı artıların toplamını %10 büyütür, eksiler de öyle. Gerçek takımlar da aynı kurallarla hesaplanır. Hedef: <b>" + S.veri.mac + "-0</b>.";
+      "Gerçek takımlar da aynı kurallarla hesaplanır; play-off'ta kurulan beşe destek verilir. Hedef: <b>" + S.veri.mac + "-0</b>.";
   }
 
   function minTr() { return S.minTrOzel !== null ? S.minTrOzel : (MIN_TR_LIG[S.veri.lig] || 2); }
@@ -685,12 +687,6 @@
       const enK = os.reduce((a, o, i) => ((o.kul || 0) > (os[a].kul || 0) ? i : a), 0);
       if ((os[enK].kul || 0) / kul > TEK_KISI[S.veri.lig]) etkiler.push({ ad: "Topu tek kişi tutuyor", aciklama: "en çok top kullananın beşteki payı %" + Math.round(100 * (os[enK].kul || 0) / kul), d: -2, kim: [enK] });
     }
-    if (dg) { // Katlanma (2026-11-29): ikinci artıdan başlayarak her artı artıların toplamını %10 büyütür; eksiler de öyle
-      const art = etkiler.filter((e) => e.d > 0), eks = etkiler.filter((e) => e.d < 0);
-      const kA = 1 + KATLANMA * Math.max(0, art.length - 1), kE = 1 + KATLANMA * Math.max(0, eks.length - 1);
-      const d = (kA - 1) * art.reduce((a, e) => a + e.d, 0) + (kE - 1) * eks.reduce((a, e) => a + e.d, 0), x = (k) => k.toFixed(1).replace(".", ",");
-      if (Math.abs(d) > 1e-9) etkiler.push({ ad: "Katlanma", aciklama: art.length + " artı ×" + x(kA) + " · " + eks.length + " eksi ×" + x(kE), d: d, katlanma: true });
-    }
     const R = os.reduce((a, o, i) => a + o.g * uyumlar[i], 0) + etkiler.reduce((a, e) => a + e.d, 0) + gizli;
     return { etkiler: etkiler, R: R };
   }
@@ -780,7 +776,7 @@
   }
   function enIyiSecimK(h) { const e = h.satirlar.slice().sort((a, b) => b.guc - a.guc)[0]; return e.p.o.ad + " · " + e.p.t.ad + " " + e.p.t.sezon + " (güç " + e.guc.toFixed(1) + ")"; }
   function enZayifK(h) {
-    const adaylar = h.etkiler.filter((e) => e.d < 0 && !e.sinir && !e.katlanma).map((e) => ({ metin: e.ad + " (" + e.aciklama + ")", d: e.d }));
+    const adaylar = h.etkiler.filter((e) => e.d < 0 && !e.sinir).map((e) => ({ metin: e.ad + " (" + e.aciklama + ")", d: e.d }));
     h.satirlar.forEach((s) => { if (s.uyum < 1) adaylar.push({ metin: s.p.o.ad + " mevkisi dışında (" + mevkiYaz(s.p.o) + " → " + yerAdi(s.yer) + ")", d: -s.kayip }); });
     if (adaylar.length) { adaylar.sort((a, b) => a.d - b.d); return adaylar[0].metin + " · " + adaylar[0].d.toFixed(1); }
     const z = h.satirlar.slice().sort((a, b) => a.guc - b.guc)[0];
@@ -952,7 +948,8 @@
       x.g = Math.max(alt, Math.min(ust, Math.round(tipik[i + 1] * N))); x.m = N - x.g; ust = x.g;
       x.at = (x.t.net || 0) * N; x.ye = 0;
     });
-    // play-off: normal sezonla aynı güç, aynı eğri (2026-11-29 tek terazi; play-off eki ve kimya ×2,5 kalktı)
+    // play-off: normal sezonla aynı eğri; kurulan beşe play-off desteği (2026-11-29 kullanıcı: şampiyonluk ~%20). Kimya ×2,5 kalktı.
+    const dp = denge(); if (dp) biz.forEach((b) => { b.R += dp.po; });
     return { tablo: tablo, maclar: maclar, po: playoff(tablo, rng), takimlar: biz, sezon: "tarihî", cikan: [], aradaki: aradaki, tarihi: true };
   }
   function seri(a, b) { return klasik() ? seriK(a, b) : seriM(a, b); }
@@ -1220,7 +1217,7 @@
       py += 116;
     });
     // artılar / eksiler
-    const et = ((r.h && r.h.etkiler) || []).filter((e) => !e.katlanma), arti = et.filter((e) => e.d > 0.05).map((e) => e.ad), eksi = et.filter((e) => e.d < -0.05).map((e) => e.ad);
+    const et = (r.h && r.h.etkiler) || [], arti = et.filter((e) => e.d > 0.05).map((e) => e.ad), eksi = et.filter((e) => e.d < -0.05).map((e) => e.ad);
     if (arti.length) yaz(sigdir("＋ " + arti.join(" · "), W - 128, GF(600, 26)), 64, py + 30, GF(600, 26), RK.yesil);
     if (eksi.length) yaz(sigdir("− " + eksi.join(" · "), W - 128, GF(600, 26)), 64, py + (arti.length ? 70 : 30), GF(600, 26), RK.kirmizi);
     yaz("pota-30-0.web.app", 64, H - 44, GF(700, 28), RK.vurgu);
