@@ -687,27 +687,55 @@
     return { etkiler: etkiler, R: R };
   }
 
-  function macUret(rng, logit, g) {
-    const fark = Math.max(1, Math.round(Math.abs(logit) * 4 + rng() * 9)), biz = Math.round(74 + rng() * 18 + (g ? fark / 2 : -fark / 2));
-    return { g: g, biz: biz, onlar: g ? biz - fark : biz + fark };
+  // Skor (2026-11-29, kullanıcı: "skorlar gerçekçi görünsün"): sayı farkı, ortalaması maç başı olasılıktan gelen ve sapması 12,7
+  // olan normal dağılımdan, maçın sonucuna (galibiyet / yenilgi) göre çekilir. Böylece favori çoğu zaman rahat kazanır,
+  // kaybettiğinde çoğunlukla yakın kaybeder. Toplam sayı 2 × 79 ± 14. Ortalamalar TBF puan tablolarından: takım başı 79,5 (BSL) /
+  // 78,8 (TBL); sayı farkından galibiyete sapma 12,8 / 12,6. 3 sayıdan az farklı maçların bir kısmı uzatmaya gider (gerçekte ~%5).
+  const SKOR = { sapma: 12.7, ort: 79, topSapma: 14, uzatma: 0.35 };
+  function normTers(p) { // standart normalin ters dağılım fonksiyonu (Acklam)
+    const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+    const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const kuyruk = (q) => (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    if (p < 0.02425) return kuyruk(Math.sqrt(-2 * Math.log(p)));
+    if (p > 0.97575) return -kuyruk(Math.sqrt(-2 * Math.log(1 - p)));
+    const q = p - 0.5, r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
   }
+  function normDag(x) { // standart normalin dağılım fonksiyonu (Abramowitz-Stegun 7.1.26)
+    const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+    const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+    return x >= 0 ? 0.5 * (1 + e) : 0.5 * (1 - e);
+  }
+  const sinirla = (u) => Math.min(1 - 1e-9, Math.max(1e-9, u));
+  function macUret(rng, p, g) {
+    const s = SKOR.sapma, mu = s * normTers(Math.min(0.999999, Math.max(0.000001, p))), c = normDag(-mu / s); // c: yenilme olasılığı
+    let fark = Math.round(mu + s * normTers(sinirla(g ? c + rng() * (1 - c) : rng() * c)));
+    fark = g ? Math.max(1, fark) : Math.min(-1, fark);
+    let top = 2 * SKOR.ort + SKOR.topSapma * normTers(sinirla(rng())), uz = 0;
+    if (Math.abs(fark) <= 3 && rng() < SKOR.uzatma) { uz = 1; top += 16 + rng() * 10; }
+    top = Math.max(110, Math.round(top));
+    if ((top + fark) % 2) top++; // iki skor da tam sayı
+    const biz = (top + fark) / 2;
+    return { g: g, biz: biz, onlar: biz - fark, uz: uz };
+  }
+  // Her maç ekrandaki olasılıkla oynanır (2026-11-29, kullanıcı: "gerçekte olan görülsün"). Önceden maçtan maça gürültü
+  // ekleniyordu ve olasılığı gizlice 1-2 puan aşağı çekiyordu (ekranda %80, gerçekte %78).
   function simuleK(taraf, h) {
     const rng = mulberry(hash(tarafTohumu(taraf))), sonuc = [];
-    for (let i = 0; i < S.veri.mac; i++) {
-      const logit = Math.log(h.p / (1 - h.p)) + (rng() + rng() + rng() - 1.5) * 1.2; // rakip gücü maçtan maça değişir
-      sonuc.push(macUret(rng, logit, rng() < 1 / (1 + Math.exp(-logit))));
-    }
+    for (let i = 0; i < S.veri.mac; i++) { const g = rng() < h.p; sonuc.push(macUret(rng, h.p, g)); }
     return sonuc;
   }
   function seriK(hA, hB) { // 7 maçlık seri, 4 alan kazanır
     const rng = mulberry(hash(tarafTohumu(S.taraflar[0]) + "#" + tarafTohumu(S.taraflar[1])));
     const baski = calmaBaskisi(), ek = baski.reduce((x, b) => x + (b ? (b.kim === 0 ? 1 : -1) * b.guc : 0), 0);
-    const p = 1 / (1 + Math.exp(-(hA.R - hB.R + ek) / egriOlcek())), taban = Math.log(p / (1 - p));
+    const p = 1 / (1 + Math.exp(-(hA.R - hB.R + ek) / egriOlcek()));
     let a = 0, b = 0; const maclar = [];
     while (a < 4 && b < 4) {
-      const logit = taban + (rng() + rng() + rng() - 1.5) * 1.2, g = rng() < 1 / (1 + Math.exp(-logit));
+      const g = rng() < p;
       if (g) a++; else b++;
-      maclar.push(macUret(rng, logit, g));
+      maclar.push(macUret(rng, p, g));
     }
     return { a: a, b: b, p: p, maclar: maclar, baski: baski };
   }
@@ -724,13 +752,12 @@
   function hesap(t) { return klasik() ? hesapK(t) : hesapM(t); }
   function simule(t, h) { return klasik() ? simuleK(t, h) : simuleM(t, h); }
   function ligModu() { return S.format === "lig"; }
-  // iki lig takımı arasında maç (A evinde): Klasik güç farkından eğri + maçtan maça oynama, motor top top
+  // iki lig takımı arasında maç (A evinde): Klasik güç farkından eğriyle, motor top top
   function ligMaci(A, B, rng) {
     const V = S.veri;
     if (klasik()) {
-      const p = 1 / (1 + Math.exp(-(A.R - B.R) / egriOlcek()));
-      const logit = Math.log(p / (1 - p)) + (rng() + rng() + rng() - 1.5) * 1.2, g = rng() < 1 / (1 + Math.exp(-logit)), m = macUret(rng, logit, g);
-      return { as: m.biz, bs: m.onlar, p: p, uz: 0 };
+      const p = 1 / (1 + Math.exp(-(A.R - B.R) / egriOlcek())), g = rng() < p, m = macUret(rng, p, g);
+      return { as: m.biz, bs: m.onlar, p: p, uz: m.uz };
     }
     const m = Motor.mac(A.A, B.A, V.motor, rng, 1);
     return { as: m.a, bs: m.b, p: Motor.olasilik(Motor.beklenenFark(A.A, B.A, V.motor, 1)), kA: m.kA, kB: m.kB, uz: m.uzatma };
