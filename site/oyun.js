@@ -46,9 +46,9 @@
   //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
   const DENGE = {
     bsl: { dik: 1.05, po: 5,
-      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
+      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5, ts: 60, tsa: 55.5, tk: 11.5, kul: 73, rb: 24, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
     tbl: { dik: 1.2, po: 1,
-      esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+      esik: { dis: 1.1, pota: 1.1, as: 14.5, st: 5, ts: 58.5, tsa: 54.5, tk: 11.5, kul: 73, rb: 24.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
   };
   // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
   const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
@@ -525,8 +525,9 @@
   function besTS(os) { let sy = 0, h = 0; os.forEach((o) => { if (o && o.ts > 0) { sy += o.sy; h += o.sy / o.ts; } }); return h ? 100 * sy / h : 0; }
   // Efektif şut baremi (ekranda "Efektif şut"; 2026-11-19, kullanıcı: "diğer baremler kadar etki etmesin"): üst çeyreğin üstü artı, altı sıfır.
   // Gerçek ilk beşlerde güç sabitken 1 TS puanı ~1,2 güce denk; oyunda daha küçük tutuldu: +0,5 + 0,5 × fark, en çok +2.
-  // Efektif şut: en çok ±1,5 (2026-11-20 kullanıcı; önce ±2)
-  function isabetArtisi(ts, barem) { const f = Math.max(0, ts - barem); return { guc: Math.min(1.5, 0.5 + 0.5 * f), oran: Math.min(0.012, 0.003 + 0.003 * f) }; }
+  // Efektif şut (Sıcak eller / Soğuk eller): ±1'den başlar, her şut yüzdesi puanında ±0,5, en çok ±3 (2026-11-29, kullanıcıyla;
+  // önce ±0,5…±1,5). Gerçek ilk beşlerde VP sabitken şut yüzdesi galibiyete kuralın eski puanının ~2-3,5 katı etki ediyor.
+  function isabetArtisi(ts, barem) { const f = Math.max(0, ts - barem); return { guc: Math.min(3, 1 + 0.5 * f), oran: Math.min(0.012, 0.003 + 0.003 * f) }; }
   // Asist baremi: +1'den başlar, fazla her asist +0,5, en çok +2,5 (2026-11-20 kullanıcı; önce en çok +3)
   function asistArtisi(as, barem) { const f = Math.max(0, as - barem); return { guc: Math.min(2.5, 1 + 0.5 * f), oran: Math.min(0.01, 0.003 + 0.0015 * f) }; }
   function calmaArtisi(st, barem) { // baremin üstündeki beşe artı (Klasik güç, motor: rakibin top kaybı oranı)
@@ -602,8 +603,9 @@
   function yeniKurallar(os, takimlar) {
     const c = [], e = YENI_ESIK[S.veri.lig], top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), yuz = (x) => "%" + Math.round(100 * x);
     const sd = top("sd"), ft = sd > 0 ? top("sa") / sd : null;
-    if (ft !== null && ft >= e.ftUst) c.push({ ad: "Çizgi sağlam", aciklama: "beşin serbest atışı " + yuz(ft), d: 1.5 });
-    if (ft !== null && ft < e.ftAlt) c.push({ ad: "Çizgide titrek", aciklama: "beşin serbest atışı " + yuz(ft), d: -1.5 });
+    // Çizgi sağlam / titrek ±1,5 → ±1 (2026-11-29): serbest atış şut yüzdesinin (Sıcak / Soğuk eller) içinde zaten var
+    if (ft !== null && ft >= e.ftUst) c.push({ ad: "Çizgi sağlam", aciklama: "beşin serbest atışı " + yuz(ft), d: 1 });
+    if (ft !== null && ft < e.ftAlt) c.push({ ad: "Çizgide titrek", aciklama: "beşin serbest atışı " + yuz(ft), d: -1 });
     if (top("hr") >= e.hr) c.push({ ad: "İkinci şans", aciklama: "beşin hücum ribaundu " + top("hr").toFixed(1).replace(".", ","), d: 1.5 });
     if (top("fl") >= e.fl) c.push({ ad: "Faul sorunu", aciklama: "beşin maç başı faulü " + top("fl").toFixed(1).replace(".", ","), d: -1.5 });
     const az = os.map((o, i) => ((o.dk || 99) < 20 ? i : -1)).filter((i) => i >= 0);
