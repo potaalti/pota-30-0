@@ -44,7 +44,10 @@
   //   2. ve 3. basamak: 1. basamağı geçen beşlerin en iyi yarısı ve en iyi beşte biri (%2'den az görülecekse yok).
   //   Puan sınıfı, gerçek ilk beşlerde basamağın etkisinden: güçlü 2 · 3 · 4, orta 1,5 · 2 · 3, zayıf ya da yok 1 · 1,5 · 2.
   // Lig başına iki ayar (kullanıcının hedefi: gerçekçi oyuncuya şampiyonluk ~%20, 30-0 / 32-0 %0,25-0,35):
-  //   dik: eğrinin ölçeği bu kata bölünür. po: play-off'ta kurulan beşe ek güç (TBL'de gerekmedi).
+  //   dik: eğrinin ölçeği bu kata bölünür. po: [eğim, orta]: play-off'ta kurulan beşe normal sezon kaydına göre güç,
+  //   eğim × (galibiyet oranı − orta). 2026-11-30 kullanıcı: "takım ne kadar başarılı giriyorsa o kadar çok destek olsun";
+  //   eğim 40: BSL'de her galibiyet +1,33, TBL'de +1,25. Orta, toplam şampiyonluğu ~%20'de tutar (scratchpad po_ince.py):
+  //   BSL 27-29 galibiyetle girenin şampiyonluğu %66 → %79, 18-20'yle %6 → %3; TBL 28-31 %58 → %73, 19-21 %7 → %3.
   //   Ölçüm (gerçekçi oyuncu): BSL 20,7 galibiyet / şampiyonluk %19,9 / 30-0 %0,30; TBL 23,3 / %20,2 / 32-0 %0,30.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
@@ -55,7 +58,7 @@
       as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[10, 9, 8], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
       kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
-      dik: 1.04, po: 7.5 },
+      dik: 1.04, po: [40, 0.59] },
     tbl: {
       ts: [[59, 60.5, 62], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: [[0.7, 0.4, 0.2], P_GUCLU],
@@ -63,7 +66,7 @@
       as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[11.5, 10, 9], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
       kul: [[73, 76.5, 79.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
       omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
-      dik: 1.08, po: 0 },
+      dik: 1.08, po: [40, 0.79] },
   };
   const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
@@ -185,7 +188,7 @@
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
-      "Gerçek takımlar da aynı kurallarla hesaplanır" + (kural().po ? "; play-off'ta kurulan beşe destek verilir" : "") + ". Hedef: <b>" + S.veri.mac + "-0</b>.";
+      "Gerçek takımlar da aynı kurallarla hesaplanır" + "; play-off'ta normal sezonu ne kadar iyiyse o kadar güç kazanır" + ". Hedef: <b>" + S.veri.mac + "-0</b>.";
   }
 
   function minTr() { return S.minTrOzel !== null ? S.minTrOzel : (MIN_TR_LIG[S.veri.lig] || 2); }
@@ -967,8 +970,8 @@
       x.g = Math.max(alt, Math.min(ust, Math.round(tipik[i + 1] * N))); x.m = N - x.g; ust = x.g;
       x.at = (x.t.net || 0) * N; x.ye = 0;
     });
-    // play-off: normal sezonla aynı eğri; kurulan beşe play-off desteği (kullanıcı: şampiyonluk ~%20; TBL'de gerekmedi)
-    const po = kural().po; if (po) biz.forEach((b) => { b.R += po; });
+    // play-off: normal sezonla aynı eğri; kurulan beşe normal sezon kaydına göre güç (kullanıcı: başarılı giren daha şanslı, şampiyonluk ~%20)
+    const po = kural().po; biz.forEach((b) => { b.R += po[0] * (b.g / N - po[1]); });
     return { tablo: tablo, maclar: maclar, po: playoff(tablo, rng), takimlar: biz, sezon: "tarihî", cikan: [], aradaki: aradaki, tarihi: true };
   }
   function seri(a, b) { return klasik() ? seriK(a, b) : seriM(a, b); }
