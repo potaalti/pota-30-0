@@ -968,6 +968,38 @@
     hepsi[ayar.lig] = x; yaz("rekor", hepsi);
     return { j: j, yeni: onceki !== null && r.g > onceki };
   }
+  // ---- rozetler (2026-11-30, kullanıcıyla): uzun vadeli hedefler; yalnız bu telefonda, rekor kartının altında ----
+  const ROZETLER = [
+    ["sampiyon", "İlk şampiyonluk", "Lig + play-off'ta şampiyon ol"],
+    ["otuz", "30-0", "BSL'de kayıpsız sezon"],
+    ["otuziki", "32-0", "TBL'de kayıpsız sezon"],
+    ["efsane", "Efsane sezon", "En çok 2 yenilgiyle bitir"],
+    ["ikilig", "İki ligde şampiyon", "BSL'de de TBL'de de şampiyon ol"],
+    ["zorai", "Zor AI'yi yendin", "vs AI'da Zor seviyesini yen"],
+    ["yerli", "Yerli beş", "Beşi de Türk oyuncuyla en az 20 galibiyet"],
+    ["kimya", "Tam kimya", "Yerli omurga, Kulüp ruhu ve Eski takım arkadaşları aynı beşte"],
+  ];
+  const ROZET_AD = {}; ROZETLER.forEach(([k, ad]) => { ROZET_AD[k] = ad; });
+  function rozetKaydet(sonuclar, sr, lig) {
+    const j = rekorTarafi(), r = j === null ? null : sonuclar[j];
+    if (!r) return [];
+    const x = oku("rozet", {}) || {}, sl = oku("rozetSamp", {}) || {}, yeni = [], n = S.veri.mac, gun = sayacGun();
+    const ver = (k) => { if (!x[k]) { x[k] = { gun: gun, lig: ayar.lig }; yeni.push(k); } };
+    if (r.lig && r.lig.deger === 100) { ver("sampiyon"); sl[ayar.lig] = sl[ayar.lig] || gun; if (sl.bsl && sl.tbl) ver("ikilig"); }
+    if (r.g === n) ver(ayar.lig === "tbl" ? "otuziki" : "otuz");
+    if (n - r.g <= 2) ver("efsane");
+    if (S.yzMod && S.zorluk === "zor" && (lig ? ligKazanani(sonuclar) === j : sr && (j === 0 ? sr.a > sr.b : sr.b > sr.a))) ver("zorai");
+    if (r.taraf.bes.every((p) => p && p.o.tr) && r.g >= 20) ver("yerli");
+    const adlar = r.h.etkiler.map((e) => e.ad);
+    if (["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"].every((a) => adlar.indexOf(a) >= 0)) ver("kimya");
+    yaz("rozet", x); yaz("rozetSamp", sl);
+    return yeni;
+  }
+  function rozetSatiri() {
+    const x = oku("rozet", {}) || {}, var_ = ROZETLER.filter(([k]) => x[k]).length, yeni = S.rozetYeni || [];
+    return '<div class="rozetler"><b>Rozetler ' + var_ + "/" + ROZETLER.length + "</b>" + ROZETLER.map(([k, ad, tarif]) =>
+      '<span class="rozet' + (x[k] ? " var" : "") + (yeni.indexOf(k) >= 0 ? " yeni" : "") + '" title="' + kac(tarif + (x[k] ? " · " + x[k].gun : "")) + '">' + kac(ad) + "</span>").join("") + "</div>";
+  }
   function rekorKarti() {
     if (rekorTarafi() === null) return "";
     const x = (oku("rekor", {}) || {})[ayar.lig];
@@ -975,7 +1007,7 @@
     const kutu = (ad, deger) => "<div><b>" + ad + "</b>" + deger + "</div>";
     return '<div class="rekor"><h3>Rekorların <span>' + S.veri.lig.toUpperCase() + " · " + x.oyun + " oyun</span></h3><div class=\"rekor-kutular\">" +
       kutu("En iyi", x.en.g + "-" + x.en.m) + kutu("Ortalama", (x.top / x.oyun).toFixed(1).replace(".", ",")) +
-      kutu("Şampiyonluk", x.ligOyun ? x.samp + "/" + x.ligOyun : "–") + kutu(S.veri.mac + "-0", x.otuz) + "</div></div>";
+      kutu("Şampiyonluk", x.ligOyun ? x.samp + "/" + x.ligOyun : "–") + kutu(S.veri.mac + "-0", x.otuz) + "</div>" + rozetSatiri() + "</div>";
   }
   function harfNotu(g, n) {
     if (g === n) return "A+";
@@ -1023,6 +1055,8 @@
     S.rekorSon = hemen ? null : rekorKaydet(sonuclar);
     if (ayar.mod === "gunluk") { const b = S.taraflar[0]; yaz("gunluk:" + S.tohum, { bes: b.bes, atla: b.atla, dizilis: b.dizilis }); }
     const sr = S.cift && !lig ? seri(sonuclar[0].h, sonuclar[1].h) : null;
+    S.rozetYeni = hemen ? [] : rozetKaydet(sonuclar, sr, lig);
+    if (S.rozetYeni.length) toast("Yeni rozet: " + S.rozetYeni.map((k) => ROZET_AD[k]).join(", "), 3500);
     const ligTablo = !lig ? "" : '<details class="dokum-kap" open><summary>tarihî ' + S.veri.lig.toUpperCase() + " lig tablosu (her sırada o sırayı gerçekten almış bir takım-sezon; " + lig.tablo.length + " takım)</summary><div class=\"yatay\"><table class=\"lig-tablo\"><thead><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>Av.</th></tr></thead><tbody>" +
       lig.tablo.map((x, i) => '<tr class="' + (x.biz ? "biz" : "") + '"><td>' + (i + 1) + "</td><td>" + kac(x.ad) + (x.sezon ? ' <span class="ipucu">' + kac(x.sezon) + "</span>" : "") + "</td><td>" + x.g + "</td><td>" + x.m +
         "</td><td>" + isaretli((x.at - x.ye) / (x.g + x.m)) + "</td></tr>").join("") + "</tbody></table></div></details>";
