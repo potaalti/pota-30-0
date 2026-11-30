@@ -657,8 +657,9 @@
     }
     // takım
     ek("Faul sorunu", basUst(top("fl"), K.fl[0]), K.fl, -1, "beşin maç başı faulü " + virgul1(top("fl")));
-    const dk = os.map((o) => o.dk || 99), dkMin = Math.min.apply(null, dk);
-    ek("Rotasyon oyuncuları", basAlt(dkMin, K.dk[0]), K.dk, -1, "en az oynayan oyuncu maç başı " + virgul1(dkMin) + " dakika", { kim: [dk.indexOf(dkMin)] });
+    // Rotasyon (2026-11-30, kullanıcı): en az 2 oyuncu 20 dakikanın altındaysa; tek oyuncuda yok. Basamak ikinci en az oynayanın dakikasından.
+    const dk = os.map((o, i) => [o.dk || 99, i]).sort((x, y) => x[0] - y[0]), dk2 = dk.length > 1 ? dk[1][0] : 99;
+    ek("Rotasyon oyuncuları", basAlt(dk2, K.dk[0]), K.dk, -1, "en az 2 oyuncu maç başı " + virgul1(K.dk[0][0]) + " dakikadan az oynamış (" + virgul1(dk[0][0]) + " ve " + virgul1(dk2) + ")", { kim: [dk[0][1], dk[1] ? dk[1][1] : dk[0][1]] });
     if (takimlar) kimya(os, takimlar, gercek, K).forEach((x) => c.push(x));
     return c;
   }
