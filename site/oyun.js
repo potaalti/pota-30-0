@@ -1078,7 +1078,6 @@
     if (ayar.mod === "gunluk") { const b = S.taraflar[0]; yaz("gunluk:" + S.tohum, { bes: b.bes, atla: b.atla, dizilis: b.dizilis }); }
     const sr = S.cift && !lig ? seri(sonuclar[0].h, sonuclar[1].h) : null;
     S.rozetYeni = hemen ? [] : rozetKaydet(sonuclar, sr, lig);
-    if (S.rozetYeni.length) toast("Yeni rozet: " + S.rozetYeni.map((k) => ROZET_AD[k]).join(", "), 3500);
     const ligTablo = !lig ? "" : '<details class="dokum-kap" open><summary>tarihî ' + S.veri.lig.toUpperCase() + " lig tablosu (her sırada o sırayı gerçekten almış bir takım-sezon; " + lig.tablo.length + " takım)</summary><div class=\"yatay\"><table class=\"lig-tablo\"><thead><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>Av.</th></tr></thead><tbody>" +
       lig.tablo.map((x, i) => '<tr class="' + (x.biz ? "biz" : "") + '"><td>' + (i + 1) + "</td><td>" + kac(x.ad) + (x.sezon ? ' <span class="ipucu">' + kac(x.sezon) + "</span>" : "") + "</td><td>" + x.g + "</td><td>" + x.m +
         "</td><td>" + isaretli((x.at - x.ye) / (x.g + x.m)) + "</td></tr>").join("") + "</tbody></table></div></details>";
@@ -1204,6 +1203,8 @@
       el.addEventListener("keydown", (ev) => { const c = ev.target.closest && ev.target.closest("[data-kim]"); if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); ac(c); } });
     }
     const cizim = (S.sonucCizim = (S.sonucCizim || 0) + 1); // yeniden çizilince (ör. simülasyon değişti) eski canlandırma durur
+    let biten = 0; // rozet bildirimi sezon canlandırması bitince üstten çıkar (başta değil)
+    const hepsiBitti = () => { if (++biten === sonuclar.length && S.rozetYeni.length && cizim === S.sonucCizim) toast("Yeni rozet: " + S.rozetYeni.map((k) => ROZET_AD[k]).join(", "), 4000); };
     sonuclar.forEach((r, j) => {
       let i = 0, gs = 0;
       const goster = () => {
@@ -1212,7 +1213,7 @@
         $("m" + j + "_" + i).className = "isik " + (m.g ? "G" : "M");
         $("sg" + j).textContent = gs; $("sm" + j).textContent = i + 1 - gs;
         i++;
-        if (i < n) { if (!hemen) setTimeout(goster, 60); } else $("unvan" + j).textContent = r.lig ? r.lig.soz : unvan(r.g, n);
+        if (i < n) { if (!hemen) setTimeout(goster, 60); } else { $("unvan" + j).textContent = r.lig ? r.lig.soz : unvan(r.g, n); hepsiBitti(); }
       };
       if (hemen) { while (i < n) goster(); } else goster();
     });
