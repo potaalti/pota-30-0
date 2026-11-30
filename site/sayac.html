@@ -214,6 +214,7 @@ details[open]>summary::before{content:"▾ "}
     // ---- milat: önce / sonra / hedef (aralıktan bağımsız, en önemli kart) ----
     milatKarti(ic);
     sonucKarti(ic);
+    kuralKarti(ic); // milat kaydından: "sonra" ile aynı sezonlar
 
     ic.append(el("div", { class: "bolum" }, "Seçili aralık"));
     const sec = el("div", { class: "secici", role: "group", "aria-label": "Tarih aralığı", style: "margin:8px 0 12px" });
@@ -244,8 +245,6 @@ details[open]>summary::before{content:"▾ "}
     const kutuG = el("div", { class: "grafik" }); kart.append(kutuG); ic.append(kart);
     cizgiGrafik(kutuG, lg, seriler);
 
-    // ---- kurallar: gerçek oyunlarda hangi kural ne sıklıkla tuttu ----
-    kuralKarti(ic, t, aralikAd);
 
     // ---- ne, nerede oynanıyor (açılır) ----
     const grup = (kay, f) => { const g = {}; Object.entries(kay).forEach(([k, v]) => { const a = f(k.split("_")); g[a] = (g[a] || 0) + v; }); return g; };
@@ -366,11 +365,12 @@ details[open]>summary::before{content:"▾ "}
   }
 
   // ---- kural sayımı: gerçek oyunlarda kurulan beşlerin yüzde kaçında hangi kural, hangi basamakta tuttu ----
-  function kuralKarti(ic, t, aralikAd) {
-    const kart = el("div", { class: "kart" }, el("h2", {}, "Kurallar", el("small", {}, aralikAd + " · kurulan beşlerin yüzde kaçında tuttu")));
+  function kuralKarti(ic) {
+    const t = topla(milatGunleri().sonra);
+    const kart = el("div", { class: "kart" }, el("h2", {}, "Kurallar", el("small", {}, MILAT.ad.toLocaleLowerCase("tr") + " sonrası · kurulan beşlerin yüzde kaçında tuttu")));
     ic.append(kart);
     const ligler = ["bsl", "tbl"].filter((lg) => t.kr[lg + "_bes"]);
-    if (!ligler.length) { kart.append(el("div", { class: "bos" }, "Bu aralıkta kural kaydı yok (kural sayımı " + gunEtiket(MILAT.gun) + "'de başladı).")); return; }
+    if (!ligler.length) { kart.append(el("div", { class: "bos" }, "Henüz yeni kurallarla oynanan sezon yok.")); return; }
     const kap = el("div", { class: "kurallar" });
     ligler.forEach((lg) => {
       const bes = t.kr[lg + "_bes"];
@@ -532,7 +532,7 @@ details[open]>summary::before{content:"▾ "}
     const toplam = {}; Object.values(gun).forEach((x) => ["acilis", "oyna", "yeni", "otuz", "sampiyon"].forEach((a2) => { toplam[a2] = (toplam[a2] || 0) + x[a2]; }));
     const mb = {}, gb = gun[gunAnahtar(new Date())]; // örnek: bugünün oyunlarının bir kısmı milattan sonra, biraz daha iyi sonuçlarla
     if (gb) { const sn = {}; Object.entries(gb.s).forEach(([k, v]) => { const p = k.split("_"), g = Math.min(MAC[p[0]], +p[2] + 1), x = Math.round(v * 0.4); if (x) sn[p[0] + "_" + p[1] + "_" + g] = (sn[p[0] + "_" + p[1] + "_" + g] || 0) + x; });
-      mb[gunAnahtar(new Date())] = { oyna: Math.round(gb.oyna * 0.4), otuz: 0, sampiyon: Math.round(gb.sampiyon * 0.45), s: sn, sp: { bsl: Math.round((gb.sp.bsl || 0) * 0.45), tbl: Math.round((gb.sp.tbl || 0) * 0.45) }, k: {} }; }
+      mb[gunAnahtar(new Date())] = { oyna: Math.round(gb.oyna * 0.4), otuz: 0, sampiyon: Math.round(gb.sampiyon * 0.45), s: sn, sp: { bsl: Math.round((gb.sp.bsl || 0) * 0.45), tbl: Math.round((gb.sp.tbl || 0) * 0.45) }, k: {}, kr: gb.kr }; }
     return { toplam: toplam, gun: gun, m: { [MILAT.id]: mb } };
   }
 

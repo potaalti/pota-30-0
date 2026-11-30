@@ -1955,6 +1955,7 @@
         r.h.etkiler.forEach((e) => { const kod = KURAL_KOD[e.ad]; if (!kod) return; kr.push(g + "kr/" + ayar.lig + "_" + kod + "_" + (e.b || 1)); if (e.d > 0) arti++; });
         kr.push(g + "kr/" + ayar.lig + "_arti_" + Math.min(arti, 15));
         sayacYaz(kr);
+        sayacYaz(kr.map((y) => y.replace(g, m))); // milat altında da: sayaçta Kurallar kartı "sonra" ile aynı sezonları saysın
       });
     } catch (e) { /* yok */ }
   }
