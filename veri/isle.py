@@ -42,6 +42,12 @@ AVERAJ_EGRI = {"bsl": {"c": 1.5, "p": 0.55, "q": 0.5, "k": 4, "s": 0.35},
 SIRA_PAYI = {"bsl": {"tablo": {1: 11.5, 2: 9.6, 3: 6.0, 4: 5.5, 5: 3.0, 6: 2.0, 7: 1.5, 8: 1.0}, "diger": -1.25, "son": (-2.0, -1.5)},
              "tbl": {"tablo": {1: 7.25, 2: 6.0, 3: 4.0, 4: 3.0, 5: 3.0, 6: 2.0, 7: 2.0, 8: 1.0, 9: 1.0, 10: 0.5, 11: 0.5}, "diger": 0.0,
                      "son": (-2.0, -1.25, -0.75, -0.5), "boyut": {16: {10: 0.25, 11: 0.25}}}}
+# Sıra payında dakika tabanı (2026-11-30, kullanıcının amacı: "ligin tepesindeki takımlar iyi oyuncularla geniş rotasyon
+# yapıyor, o oyuncuların değeri düşüyor; onu dengelemek"). Pay artıysa oyuncu payını en az bu kadar dakika oynamış gibi alır;
+# tablo aynı. BSL'nin ilk iki takımında ilk beş maç başı 23,6 dk oynuyor (9. ve aşağısında 27,8). Takım değiştiren
+# oyuncuların geri testinde (yeni takımın galibiyeti) BSL r 0,65 → 0,70, TBL 0,52 → 0,53; üst takımdan çekmenin avantajı
+# neredeyse aynı (en iyi oyuncu farkı 5,5 → 6,1 güç). Pay eksiyse (alt sıralar) dakika olduğu gibi: ceza büyümez.
+PAY_DAKIKA_TABANI = 28
 
 
 def takim_payi(lig, tk, son_sira):
@@ -658,7 +664,9 @@ def main():
                     guven = o["mac"] / (o["mac"] + GUVEN_MAC)
                     o["m"] = motor_vektor(o, Ls, La)
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
-                    o["g"] = round(o.pop("_ham") * olcek + (BETA * takim_payi(lig, tk, son_sira) * o["dk"] / 40 + GAMMA * o["verim"]) * guven, 2)
+                    tp = takim_payi(lig, tk, son_sira)
+                    pay_dk = max(o["dk"], PAY_DAKIKA_TABANI) if tp > 0 else o["dk"]
+                    o["g"] = round(o.pop("_ham") * olcek + (BETA * tp * pay_dk / 40 + GAMMA * o["verim"]) * guven, 2)
                 bes = tk["oyuncular"][:5]
                 R = sum(o["g"] for o in bes) + denge(bes, esik[lig])
                 if tk["gercek"] and not tk.get("devam"):  # galibiyet eğrisi yalnız biten sezonlardan
