@@ -350,15 +350,16 @@ details[open]>summary::before{content:"▾ "}
   // ---- sonuçlar (2026-11-30, kullanıcı: "milattan sonra ayır, çubuk grafikte görelim"): galibiyet dağılımı, önce ve sonra yan yana (yüzde) ----
   function sonucKarti(ic) {
     const mg = milatGunleri(), to = topla(mg.once), ts = topla(mg.sonra);
-    const kart = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar", el("small", {}, "galibiyet dağılımı · " + MILAT.ad.toLocaleLowerCase("tr") + " öncesi ve sonrası, sezonların yüzdesi")));
-    kart.append(el("div", { class: "lejant" }, el("span", {}, el("i", { style: "background:" + RENK.once }), "Önce"), el("span", {}, el("i", { style: "background:" + RENK.oyna }), "Sonra")));
+    const kart = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar", el("small", {}, "galibiyet dağılımı · " + MILAT.ad.toLocaleLowerCase("tr") + " öncesi ve sonrası")));
     const hist = (t) => { const h = { bsl: [], tbl: [] }; Object.keys(h).forEach((lg) => { for (let i = 0; i <= MAC[lg]; i++) h[lg].push(0); });
       Object.entries(t.s).forEach(([k, v]) => { const p = k.split("_"), lg = p[0], g = +p[2]; if (h[lg] && g <= MAC[lg] && v > 0) h[lg][g] += v; }); return h; };
     const ho = hist(to), hs = hist(ts), ikili = el("div", { class: "ikili" });
     ["bsl", "tbl"].forEach((lg) => {
-      const no = ho[lg].reduce((a, b) => a + b, 0), ns = hs[lg].reduce((a, b) => a + b, 0), k = el("div", { class: "grafik" });
-      ikili.append(el("div", {}, el("h3", {}, LIG_AD[lg], el("small", {}, "önce " + bicim(no) + " · sonra " + bicim(ns) + " sezon")), k));
-      setTimeout(() => ciftSutunGrafik(k, ho[lg], hs[lg]), 0);
+      // 2026-11-30 kullanıcı: iç içe değil, alt alta iki grafik (üstte önce, altta sonra)
+      const no = ho[lg].reduce((a, b) => a + b, 0), ns = hs[lg].reduce((a, b) => a + b, 0), ko = el("div", { class: "grafik" }), ks = el("div", { class: "grafik" });
+      ikili.append(el("div", {}, el("h3", {}, LIG_AD[lg] + " · önce", el("small", {}, bicim(no) + " sezon")), ko,
+        el("h3", { style: "margin-top:14px" }, LIG_AD[lg] + " · sonra", el("small", {}, ns ? bicim(ns) + " sezon" : "henüz sezon yok")), ks));
+      setTimeout(() => { sutunGrafik(ko, ho[lg], RENK.once); sutunGrafik(ks, hs[lg], RENK.oyna); }, 0);
     });
     kart.append(ikili);
     ic.append(kart);
@@ -452,7 +453,8 @@ details[open]>summary::before{content:"▾ "}
   }
 
   // ---- galibiyet dağılımı: sütun başına sezon sayısı ----
-  function sutunGrafik(kap, h) {
+  function sutunGrafik(kap, h, renk) {
+    renk = renk || RENK.oyna;
     const W = Math.max(260, kap.clientWidth || 400), H = 170, sol = 30, sag = 6, ust = 10, alt = 24;
     const gw = W - sol - sag, gh = H - ust - alt, n = h.length, bant = gw / n, gen = Math.min(24, Math.max(3, bant - 2));
     const e = eksen(Math.max(0, ...h));
@@ -467,44 +469,17 @@ details[open]>summary::before{content:"▾ "}
       if (!v) return null;
       const y = Y(v), yuk = Math.max(1, ust + gh - y), r = Math.min(4, gen / 2, yuk);
       const d = "M" + X(i) + " " + (ust + gh) + "V" + (y + r) + "Q" + X(i) + " " + y + " " + (X(i) + r) + " " + y + "H" + (X(i) + gen - r) + "Q" + (X(i) + gen) + " " + y + " " + (X(i) + gen) + " " + (y + r) + "V" + (ust + gh) + "Z";
-      const p = s("path", { d: d, fill: RENK.oyna }); svg.append(p); return p;
+      const p = s("path", { d: d, fill: renk }); svg.append(p); return p;
     });
     const alan = s("rect", { x: sol, y: 0, width: gw, height: H, fill: "transparent" }); svg.append(alan);
     const goster = (ev) => {
       const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((((ev.clientX - r.left) * W) / r.width - sol) / bant)));
       sutunlar.forEach((p, j) => { if (p) p.setAttribute("fill-opacity", j === i ? 1 : 0.55); });
-      ipucu(kap, X(i) + gen / 2, i + "-" + (n - 1 - i) + " biten sezon", [[RENK.oyna, bicim(h[i]), "sezon"]], r.width / W);
+      const top = h.reduce((a, b) => a + b, 0);
+      ipucu(kap, X(i) + gen / 2, i + "-" + (n - 1 - i) + " biten sezon", [[renk, bicim(h[i]), "sezon" + (top ? " · " + yuzde(h[i], top) : "")]], r.width / W);
     };
     alan.addEventListener("pointermove", goster); alan.addEventListener("pointerdown", goster);
     alan.addEventListener("pointerleave", () => { ipucuGizle(); sutunlar.forEach((p) => p && p.setAttribute("fill-opacity", 1)); });
-    kap.append(svg);
-  }
-  // önce / sonra galibiyet dağılımı: her galibiyet sayısında iki çubuk, sezonların yüzdesi
-  function ciftSutunGrafik(kap, a, b) {
-    const W = Math.max(260, kap.clientWidth || 400), H = 180, sol = 34, sag = 6, ust = 10, alt = 24;
-    const gw = W - sol - sag, gh = H - ust - alt, n = a.length, bant = gw / n, gen = Math.max(1.5, Math.min(10, (bant - 2) / 2));
-    const ta = a.reduce((x, y) => x + y, 0), tb = b.reduce((x, y) => x + y, 0);
-    const pa = a.map((v) => (ta ? (100 * v) / ta : 0)), pb = b.map((v) => (tb ? (100 * v) / tb : 0));
-    const e = eksen(Math.max(1, ...pa, ...pb));
-    const X = (i) => sol + i * bant + bant / 2 - gen, Y = (v) => ust + gh - (v / e.ust) * gh;
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", "aria-label": "Galibiyet dağılımı, önce ve sonra" });
-    for (let v = 0; v <= e.ust + 1e-9; v += e.a) {
-      svg.append(s("line", { x1: sol, x2: sol + gw, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#2b4045" : "#16252a", "stroke-width": 1 }));
-      const tx = s("text", { x: sol - 6, y: Y(v) + 4, "text-anchor": "end", fill: "#5f7478", "font-size": 10, "font-family": "Barlow" }); tx.textContent = "%" + bicim(v); svg.append(tx);
-    }
-    [0, 10, 20, n - 1].forEach((i) => { const tx = s("text", { x: sol + i * bant + bant / 2, y: H - 6, "text-anchor": "middle", fill: "#5f7478", "font-size": 10, "font-family": "Barlow" }); tx.textContent = i; svg.append(tx); });
-    const cubuk = (x, v, renk) => { if (!v) return null; const y = Y(v), yuk = Math.max(1, ust + gh - y); const r = s("rect", { x: x, y: ust + gh - yuk, width: gen, height: yuk, rx: Math.min(2, gen / 2), fill: renk }); svg.append(r); return r; };
-    const ciftler = pa.map((v, i) => [cubuk(X(i), v, RENK.once), cubuk(X(i) + gen, pb[i], RENK.oyna)]);
-    if (!tb) { const tx = s("text", { x: sol + gw - 4, y: ust + 12, "text-anchor": "end", fill: "#91a8ac", "font-size": 11, "font-family": "Barlow" }); tx.textContent = "sonra: henüz sezon yok"; svg.append(tx); }
-    const alan = s("rect", { x: sol, y: 0, width: gw, height: H, fill: "transparent" }); svg.append(alan);
-    const yz = (v) => "%" + v.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
-    const goster = (ev) => {
-      const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((((ev.clientX - r.left) * W) / r.width - sol) / bant)));
-      ciftler.forEach((c, j) => c.forEach((p) => p && p.setAttribute("fill-opacity", j === i ? 1 : 0.5)));
-      ipucu(kap, sol + i * bant + bant / 2, i + "-" + (n - 1 - i) + " biten sezon", [[RENK.once, yz(pa[i]), "önce (" + bicim(a[i]) + ")"], [RENK.oyna, yz(pb[i]), "sonra (" + bicim(b[i]) + ")"]], r.width / W);
-    };
-    alan.addEventListener("pointermove", goster); alan.addEventListener("pointerdown", goster);
-    alan.addEventListener("pointerleave", () => { ipucuGizle(); ciftler.forEach((c) => c.forEach((p) => p && p.setAttribute("fill-opacity", 1))); });
     kap.append(svg);
   }
   let boyutZaman = 0;
