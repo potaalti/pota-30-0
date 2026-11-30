@@ -1917,6 +1917,10 @@
     "Ribaund alan yok": "ribaund", "Asist baremi": "asist", "Top paylaşımı zayıf": "paylasim", "Top çalma baremi": "calma", "Top kaybı baremi": "kayip",
     "Top yetmiyor": "topyok", "Topu tek kişi tutuyor": "tekkisi", "Faul sorunu": "faul", "Rotasyon oyuncuları": "rotasyon", "Yerli omurga": "omurga",
     "Balkan": "balkan", "Yerli yıldız": "yildiz", "Kazanan kültürü": "kazanan", "Lig emektarı": "emektar", "Kulüp ruhu": "kulup", "Eski takım arkadaşları": "eski" };
+  // milat sayımı (2026-11-30, kullanıcı: "milat şu an olsun, bu saatten önceki oyunları sayma"): bu sürümden itibaren oynanan
+  // sezonlar ayrıca m/<milat>/<gün>/… altına da yazılır. Sayaç "sonra"yı buradan, "önce"yi günlük sayılardan bunu çıkararak hesaplar.
+  // Yeni bir milat istenince yalnız MILAT_ID değişir (sayac.html'deki MILAT.id ile aynı).
+  const MILAT_ID = "yk1";
   function sayacGun() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }); }
   function acilisSay() {
     const gun = sayacGun(), g = "gun/" + gun + "/", y = ["toplam/acilis", g + "acilis"];
@@ -1934,7 +1938,8 @@
     try {
       const g = "gun/" + sayacGun() + "/", tur = S.format === "lig" ? "lig" : "sezon", mod = S.cevrim ? "oda" : ayar.mod;
       // odada iki telefon da oynatır: oyun bir kez (odayı kuran), sonuç her telefonda kendi tarafı
-      if (!S.cevrim || S.cevrim.ben === 0) { const k = ayar.lig + "_" + mod + "_" + tur; sayacYaz(["toplam/oyna", g + "oyna", "kirilim/" + k, g + "k/" + k]); }
+      const m = "m/" + MILAT_ID + "/" + sayacGun() + "/";
+      if (!S.cevrim || S.cevrim.ben === 0) { const k = ayar.lig + "_" + mod + "_" + tur; sayacYaz(["toplam/oyna", g + "oyna", "kirilim/" + k, g + "k/" + k]); sayacYaz([m + "oyna", m + "k/" + k]); }
       const insan = S.cevrim ? [S.cevrim.ben] : S.iki ? [0, 1] : [0];
       insan.forEach((j) => {
         const r = sonuclar[j]; if (!r) return;
@@ -1942,6 +1947,10 @@
         if (r.g === S.veri.mac) y.push("toplam/otuz", g + "otuz");
         if (r.lig && r.lig.deger === 100) y.push("toplam/sampiyon", g + "sampiyon", g + "sp/" + ayar.lig); // sp: şampiyonluk lig lig (2026-11-20)
         sayacYaz(y);
+        const ym = [m + "s/" + ayar.lig + "_" + tur + "_" + r.g];
+        if (r.g === S.veri.mac) ym.push(m + "otuz");
+        if (r.lig && r.lig.deger === 100) ym.push(m + "sampiyon", m + "sp/" + ayar.lig);
+        sayacYaz(ym);
         const kr = [g + "kr/" + ayar.lig + "_bes"]; let arti = 0;
         r.h.etkiler.forEach((e) => { const kod = KURAL_KOD[e.ad]; if (!kod) return; kr.push(g + "kr/" + ayar.lig + "_" + kod + "_" + (e.b || 1)); if (e.d > 0) arti++; });
         kr.push(g + "kr/" + ayar.lig + "_arti_" + Math.min(arti, 15));
