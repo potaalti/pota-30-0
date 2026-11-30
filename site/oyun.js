@@ -1909,6 +1909,14 @@
       fetch(a.databaseURL + "/sayac.json", { method: "PATCH", body: JSON.stringify(yol), keepalive: true }).catch(() => {});
     } catch (e) { /* sayaç oyunu asla bozmasın */ }
   }
+  // kural sayımı (2026-11-30, kullanıcıyla): gerçek oyunlarda hangi kural hangi basamakta tutuyor (eşikleri gerçek oyuncuyla
+  // doğrulamak için) ve beş başına kaç artı. gun/<gün>/kr/<lig>_<kural>_<basamak>, <lig>_bes, <lig>_arti_<n>. Ayrı istekle
+  // yazılır: veritabanı kuralı yayınlanmadan reddedilse de öbür sayaçlar etkilenmez.
+  const KURAL_KOD = { "Sıcak eller": "sicak", "Soğuk eller": "soguk", "Çizgi sağlam": "cizgi", "Çizgide titrek": "titrek", "Dış şut bol": "dis",
+    "Şutör yok": "sutor", "Boyalı alan kalabalık": "boyali", "İkinci şans": "ikinci", "Pota koruyucu var": "pota", "Pota boş": "potabos",
+    "Ribaund alan yok": "ribaund", "Asist baremi": "asist", "Top paylaşımı zayıf": "paylasim", "Top çalma baremi": "calma", "Top kaybı baremi": "kayip",
+    "Top yetmiyor": "topyok", "Topu tek kişi tutuyor": "tekkisi", "Faul sorunu": "faul", "Rotasyon oyuncuları": "rotasyon", "Yerli omurga": "omurga",
+    "Balkan": "balkan", "Yerli yıldız": "yildiz", "Kazanan kültürü": "kazanan", "Lig emektarı": "emektar", "Kulüp ruhu": "kulup", "Eski takım arkadaşları": "eski" };
   function sayacGun() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }); }
   function acilisSay() {
     const gun = sayacGun(), g = "gun/" + gun + "/", y = ["toplam/acilis", g + "acilis"];
@@ -1934,6 +1942,10 @@
         if (r.g === S.veri.mac) y.push("toplam/otuz", g + "otuz");
         if (r.lig && r.lig.deger === 100) y.push("toplam/sampiyon", g + "sampiyon", g + "sp/" + ayar.lig); // sp: şampiyonluk lig lig (2026-11-20)
         sayacYaz(y);
+        const kr = [g + "kr/" + ayar.lig + "_bes"]; let arti = 0;
+        r.h.etkiler.forEach((e) => { const kod = KURAL_KOD[e.ad]; if (!kod) return; kr.push(g + "kr/" + ayar.lig + "_" + kod + "_" + (e.b || 1)); if (e.d > 0) arti++; });
+        kr.push(g + "kr/" + ayar.lig + "_arti_" + Math.min(arti, 15));
+        sayacYaz(kr);
       });
     } catch (e) { /* yok */ }
   }

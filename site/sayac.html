@@ -88,11 +88,26 @@ details[open]>summary::before{content:"▾ "}
 .uyari p+p{margin-top:8px}
 .not{color:var(--sonuk);font-size:12px;margin-top:14px;line-height:1.5}
 .yukleniyor{opacity:.5;transition:opacity .2s}
+.bolum{font:800 13px var(--govde);color:var(--soluk);text-transform:uppercase;letter-spacing:.6px;margin:26px 2px 0}
+.karsi td.h,.karsi th.h{color:var(--sonuk)}
+.karsi td.iyi{color:#4ade80}.karsi td.kotu{color:#f87171}
+.karsi .lig td{font:800 13px var(--govde);color:var(--vurgu);text-transform:uppercase;letter-spacing:.4px;padding-top:12px}
+.kurallar{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:10px}
+.kgrup{font:600 11px var(--govde);color:var(--sonuk);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 4px}
+.ksatir{display:grid;grid-template-columns:150px 1fr 46px;align-items:center;gap:8px;font-size:13px;margin:3px 0}
+.ksatir .ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ksatir .ad.arti::before{content:"+ ";color:#4ade80}.ksatir .ad.eksi::before{content:"− ";color:#f87171}
+.ksatir .yol{height:9px;background:var(--kart2);border-radius:4px;overflow:hidden;display:flex}
+.ksatir .yol i{display:block;height:100%}
+.ksatir b{text-align:right;font-variant-numeric:tabular-nums}
+.ksatir.yok{opacity:.45}
 @media (max-width:760px){
   .kutucuklar{grid-template-columns:repeat(2,1fr)}
   .dortlu{grid-template-columns:1fr 1fr}
   .ikili{grid-template-columns:1fr}
   .ozetler{grid-template-columns:1fr 1fr}
+  .kurallar{grid-template-columns:1fr}
+  .ksatir{grid-template-columns:120px 1fr 42px}
   .kutu .sayi{font-size:34px}
   td,th{padding:6px 5px}
 }
@@ -121,9 +136,20 @@ details[open]>summary::before{content:"▾ "}
   const LIG_AD = { bsl: "BSL", tbl: "TBL" };
   const MAC = { bsl: 30, tbl: 32 };
   const BASLANGIC = ORNEK ? "2000-01-01" : "2026-11-20"; // sayacın canlıya çıktığı gün (örnek veride sınır yok)
-  // Milat (2026-11-26 kullanıcı: "bugüne bir milat koyalım, bundan sonra oyun başarısı nasıl ilerliyor gözlemleyelim"):
-  // yeni denge (kolay artılar, seyrek eksiler, lig = sezon, play-off'ta kimya) bu günden itibaren canlıda
-  const MILAT = { gun: "2026-11-27", ad: "Yeni denge" };
+  // Milat (kullanıcı, 2026-11-26: "bugüne bir milat koyalım, bundan sonra oyun başarısı nasıl ilerliyor gözlemleyelim").
+  // 2026-11-30: yeni kural tablosunun yayınlandığı gün; öncesi (27 Kasım'daki "Yeni denge" dahil) "önce"de kalır.
+  const MILAT = { gun: "2026-11-30", ad: "Yeni kurallar" };
+  // Hedef: oyunun simülasyonunda gerçekçi oyuncu (yeni kurallarla; kullanıcının hedefi şampiyonluk ~%20, 30-0 / 32-0 %0,25-0,35)
+  const HEDEF = { bsl: { ort: 20.7, samp: 19.9, kus: 0.30 }, tbl: { ort: 23.3, samp: 20.2, kus: 0.30 } };
+  // kural sayımı (oyun: gun/<gün>/kr/<lig>_<kod>_<basamak>): ad, artı mı, grup
+  const KURAL_GRUP = [
+    ["Şut", [["sicak", "Sıcak eller", 1], ["soguk", "Soğuk eller", 0], ["cizgi", "Çizgi sağlam", 1], ["titrek", "Çizgide titrek", 0]]],
+    ["Üçlük", [["dis", "Dış şut bol", 1], ["sutor", "Şutör yok", 0], ["boyali", "Boyalı alan kalabalık", 0]]],
+    ["Ribaund ve pota", [["ikinci", "İkinci şans", 1], ["pota", "Pota koruyucu var", 1], ["potabos", "Pota boş", 0], ["ribaund", "Ribaund alan yok", 0]]],
+    ["Pas ve top", [["asist", "Asist baremi", 1], ["calma", "Top çalma baremi", 1], ["paylasim", "Top paylaşımı zayıf", 0], ["kayip", "Top kaybı baremi", 0], ["topyok", "Top yetmiyor", 0], ["tekkisi", "Topu tek kişi tutuyor", 0]]],
+    ["Takım ve kimya", [["omurga", "Yerli omurga", 1], ["yildiz", "Yerli yıldız", 1], ["balkan", "Balkan", 1], ["kazanan", "Kazanan kültürü", 1], ["emektar", "Lig emektarı", 1], ["kulup", "Kulüp ruhu", 1], ["eski", "Eski takım arkadaşları", 1], ["faul", "Faul sorunu", 0], ["rotasyon", "Rotasyon oyuncuları", 0]]],
+  ];
+  const BAS_RENK = { 1: ["#2f7a4f", "#3fa968", "#4ade80"], 0: ["#7d3434", "#b44a4a", "#f87171"] }; // basamak 1 → 3 koyulaşır
   const CIHAZ_AD = { tel_tarayici: "Telefon · tarayıcı", tel_uygulama: "Telefon · yüklü uygulama", pc_tarayici: "Bilgisayar · tarayıcı", pc_uygulama: "Bilgisayar · yüklü uygulama" };
   let veri = null, aralik = 30;
   try { aralik = +(localStorage.getItem("p300:sayacAralik") ?? 30); } catch (e) { /* yok */ }
@@ -163,8 +189,8 @@ details[open]>summary::before{content:"▾ "}
     return l;
   }
   function topla(l) {
-    const t = { yeni: 0, acilis: 0, oyna: 0, otuz: 0, sampiyon: 0, k: {}, s: {}, c: {}, sp: {} };
-    l.forEach((x) => { ["yeni", "acilis", "oyna", "otuz", "sampiyon"].forEach((a) => { t[a] += x[a]; }); ekle(t.k, x.ham.k); ekle(t.s, x.ham.s); ekle(t.c, x.ham.c); ekle(t.sp, x.ham.sp); });
+    const t = { yeni: 0, acilis: 0, oyna: 0, otuz: 0, sampiyon: 0, k: {}, s: {}, c: {}, sp: {}, kr: {} };
+    l.forEach((x) => { ["yeni", "acilis", "oyna", "otuz", "sampiyon"].forEach((a) => { t[a] += x[a]; }); ekle(t.k, x.ham.k); ekle(t.s, x.ham.s); ekle(t.c, x.ham.c); ekle(t.sp, x.ham.sp); ekle(t.kr, x.ham.kr); });
     return t;
   }
 
@@ -183,7 +209,11 @@ details[open]>summary::before{content:"▾ "}
 
   function ciz() {
     const ic = $("icerik"); ic.textContent = ""; ic.classList.remove("yukleniyor");
-    const sec = el("div", { class: "secici", role: "group", "aria-label": "Tarih aralığı" });
+    // ---- milat: önce / sonra / hedef (aralıktan bağımsız, en önemli kart) ----
+    milatKarti(ic);
+
+    ic.append(el("div", { class: "bolum" }, "Seçili aralık"));
+    const sec = el("div", { class: "secici", role: "group", "aria-label": "Tarih aralığı", style: "margin:8px 0 12px" });
     [[-1, MILAT.ad], [7, "Son 7 gün"], [30, "Son 30 gün"], [90, "Son 90 gün"], [0, "Hepsi"]].forEach(([n, ad]) => {
       const b = el("button", { class: n === aralik ? "aktif" : "" }, ad);
       b.onclick = () => { aralik = n; try { localStorage.setItem("p300:sayacAralik", String(n)); } catch (e) { /* yok */ } ciz(); };
@@ -209,7 +239,33 @@ details[open]>summary::before{content:"▾ "}
     const kutuG = el("div", { class: "grafik" }); kart.append(kutuG); ic.append(kart);
     cizgiGrafik(kutuG, l, seriler);
 
-    // ---- ne oynanıyor + cihaz ----
+    // ---- sonuçlar ----
+    const so = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar", el("small", {}, aralikAd + " · oyuncu başına (2 kişide ikisi de)")));
+    ic.append(so);
+    const hist = { bsl: [], tbl: [] }, ligOyun = { bsl: 0, tbl: 0 }, ort = {};
+    Object.keys(hist).forEach((lg) => { for (let i = 0; i <= MAC[lg]; i++) hist[lg].push(0); });
+    Object.entries(t.s).forEach(([k, v]) => { const [lg, tur, g] = k.split("_"); if (hist[lg] && +g <= MAC[lg]) hist[lg][+g] += v; if (tur === "lig" && lg in ligOyun) ligOyun[lg] += v; });
+    Object.keys(hist).forEach((lg) => { const n = hist[lg].reduce((a, b) => a + b, 0); ort[lg] = n ? hist[lg].reduce((a, b, i) => a + b * i, 0) / n : null; ort[lg + "n"] = n; });
+    if (!ort.bsln && !ort.tbln) so.append(el("div", { class: "bos" }, "Bu aralıkta sonuç kaydı yok."));
+    else {
+      const ozet = (ad, deger, alt) => el("div", { class: "ozet" }, el("div", { class: "ad" }, ad), el("b", {}, deger), el("div", { class: "alt" }, alt));
+      const ozetLig = (lg) => [
+        ozet(LIG_AD[lg] + " ortalama", ort[lg] == null ? "–" : ondalik(ort[lg]) + " / " + MAC[lg], "galibiyet · " + bicim(ort[lg + "n"]) + " sezon"),
+        ozet(LIG_AD[lg] + " şampiyonluk", ligOyun[lg] ? yuzde(t.sp[lg] || 0, ligOyun[lg]) : "–", bicim(t.sp[lg] || 0) + " / " + bicim(ligOyun[lg]) + " lig + play-off")];
+      so.append(el("div", { class: "ozetler" }, ozetLig("bsl"), ozetLig("tbl")));
+      const ikili = el("div", { class: "ikili" });
+      ["bsl", "tbl"].forEach((lg) => {
+        const k = el("div", { class: "grafik" });
+        ikili.append(el("div", {}, el("h3", {}, LIG_AD[lg] + " galibiyet dağılımı", el("small", {}, bicim(ort[lg + "n"]) + " sezon")), k));
+        setTimeout(() => sutunGrafik(k, hist[lg]), 0);
+      });
+      so.append(ikili);
+    }
+
+    // ---- kurallar: gerçek oyunlarda hangi kural ne sıklıkla tuttu ----
+    kuralKarti(ic, t, aralikAd);
+
+    // ---- ne, nerede oynanıyor (açılır) ----
     const grup = (kay, f) => { const g = {}; Object.entries(kay).forEach(([k, v]) => { const a = f(k.split("_")); g[a] = (g[a] || 0) + v; }); return g; };
     const liste = (baslik, alt, g, adlar, sinif) => {
       const toplam = Object.values(g).reduce((a, b) => a + b, 0), en = Math.max(1, ...Object.values(g));
@@ -221,7 +277,7 @@ details[open]>summary::before{content:"▾ "}
       });
       return el("div", {}, el("h3", {}, baslik, alt ? el("small", {}, alt) : ""), c);
     };
-    const ne = el("div", { class: "kart" }, el("h2", {}, "Ne, nerede oynanıyor", el("small", {}, aralikAd)));
+    const ne = el("details", { class: "kart" }, el("summary", {}, "Ne, nerede oynanıyor"));
     ic.append(ne);
     if (!Object.keys(t.k).length && !Object.keys(t.c).length) ne.append(el("div", { class: "bos" }, "Bu aralıkta kayıt yok."));
     else {
@@ -240,37 +296,6 @@ details[open]>summary::before{content:"▾ "}
       }
     }
 
-    // ---- sonuçlar ----
-    const so = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar", el("small", {}, aralikAd + " · oyuncu başına (2 kişide ikisi de)")));
-    ic.append(so);
-    const hist = { bsl: [], tbl: [] }, ligOyun = { bsl: 0, tbl: 0 }, ort = {};
-    Object.keys(hist).forEach((lg) => { for (let i = 0; i <= MAC[lg]; i++) hist[lg].push(0); });
-    Object.entries(t.s).forEach(([k, v]) => { const [lg, tur, g] = k.split("_"); if (hist[lg] && +g <= MAC[lg]) hist[lg][+g] += v; if (tur === "lig" && lg in ligOyun) ligOyun[lg] += v; });
-    Object.keys(hist).forEach((lg) => { const n = hist[lg].reduce((a, b) => a + b, 0); ort[lg] = n ? hist[lg].reduce((a, b, i) => a + b * i, 0) / n : null; ort[lg + "n"] = n; });
-    if (!ort.bsln && !ort.tbln) so.append(el("div", { class: "bos" }, "Bu aralıkta sonuç kaydı yok."));
-    else {
-      // şampiyonluk: toplam her zaman; lig ayrımı (sp) 20 Kasım akşamından beri, varsa altta sayı olarak
-      const ligToplam = ligOyun.bsl + ligOyun.tbl, ligli = (t.sp.bsl || 0) + (t.sp.tbl || 0), ligsiz = t.sampiyon - ligli;
-      const ozet = (ad, deger, alt) => el("div", { class: "ozet" }, el("div", { class: "ad" }, ad), el("b", {}, deger), el("div", { class: "alt" }, alt));
-      const ligOran = (lg) => LIG_AD[lg] + " " + bicim(t.sp[lg] || 0) + (ligsiz === 0 && ligOyun[lg] ? " (" + yuzde(t.sp[lg] || 0, ligOyun[lg]) + ")" : "");
-      so.append(el("div", { class: "ozetler" },
-        ozet("30-0", bicim(t.otuz), "TBL'de 32-0"),
-        ozet("Şampiyonluk", bicim(t.sampiyon) + (ligToplam ? " · " + yuzde(t.sampiyon, ligToplam) : ""),
-          bicim(ligToplam) + " lig + play-off oyununda" + (ligli ? " · " + ligOran("bsl") + " · " + ligOran("tbl") : "")),
-        ozet("BSL ortalama", ort.bsl == null ? "–" : ondalik(ort.bsl) + " / 30", "galibiyet · " + bicim(ort.bsln) + " sezon"),
-        ozet("TBL ortalama", ort.tbl == null ? "–" : ondalik(ort.tbl) + " / 32", "galibiyet · " + bicim(ort.tbln) + " sezon")));
-      const ikili = el("div", { class: "ikili" });
-      ["bsl", "tbl"].forEach((lg) => {
-        const k = el("div", { class: "grafik" });
-        ikili.append(el("div", {}, el("h3", {}, LIG_AD[lg] + " galibiyet dağılımı", el("small", {}, bicim(ort[lg + "n"]) + " sezon")), k));
-        setTimeout(() => sutunGrafik(k, hist[lg]), 0);
-      });
-      so.append(ikili);
-    }
-
-    // ---- milat: önce / sonra (aynı ölçülerle) ----
-    milatKarti(ic);
-
     // ---- günlük tablo ----
     const det = el("details", { class: "kart" }, el("summary", {}, "Günlük tablo"));
     const tb = el("table", {}, el("thead", {}, el("tr", {}, ["Gün", "Kişi", "Yeni", "Açılış", "Oyun", "30-0"].map((x, i) => el("th", { class: i ? "s" : "" }, x)))));
@@ -283,7 +308,7 @@ details[open]>summary::before{content:"▾ "}
     ic.append(el("div", { class: "not" },
       "Tüm zamanlar: " + bicim(hep.yeni || 0) + " kişi · " + bicim(hep.acilis || 0) + " açılış · " + bicim(hep.oyna || 0) + " oyun · " + bicim(hep.otuz || 0) + " kez 30-0. " +
       "Kişi: o gün oyunu açan farklı tarayıcı (kimlik tutulmaz; aynı kişinin telefonu ve bilgisayarı iki sayılır). Yeni kişi: ilk kez açan. " +
-      "Açılış her tarayıcı oturumunda bir kez sayılır; oyun her \"Sezonu oyna\"da bir. Kişi, cihaz, mod ve sonuçlar 20 Kasım 2026 akşamından beri tutuluyor." +
+      "Açılış her tarayıcı oturumunda bir kez sayılır; oyun her \"Sezonu oyna\"da bir. Kişi, cihaz, mod ve sonuçlar 20 Kasım 2026 akşamından, kural sayımı " + gunEtiket(MILAT.gun) + "'den beri tutuluyor." +
       (ORNEK ? " (Örnek veri.)" : "")));
   }
 
@@ -307,22 +332,53 @@ details[open]>summary::before{content:"▾ "}
     const bugun = gunAnahtar(new Date()), d = new Date(MILAT.gun + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1);
     const once = istat(aralikGunleri(BASLANGIC, d.toISOString().slice(0, 10))), sonra = MILAT.gun <= bugun ? istat(aralikGunleri(MILAT.gun, bugun)) : null;
     const kart = el("div", { class: "kart" }, el("h2", {}, MILAT.ad + ": önce / sonra", el("small", {}, gunEtiket(MILAT.gun, true) + " milat · oyuncu başına")));
-    const hucre = (x, f) => (x ? f(x) : "–");
-    const satirlar = [
-      ["BSL ortalama", (x) => (x.bsl.ort == null ? "–" : ondalik(x.bsl.ort) + " / 30")],
-      ["TBL ortalama", (x) => (x.tbl.ort == null ? "–" : ondalik(x.tbl.ort) + " / 32")],
-      ["BSL şampiyonluk", (x) => (x.bsl.lig ? yuzde(x.bsl.samp, x.bsl.lig) + " · " + bicim(x.bsl.samp) + " / " + bicim(x.bsl.lig) : "–")],
-      ["TBL şampiyonluk", (x) => (x.tbl.lig ? yuzde(x.tbl.samp, x.tbl.lig) + " · " + bicim(x.tbl.samp) + " / " + bicim(x.tbl.lig) : "–")],
-      ["BSL 30-0", (x) => bicim(x.bsl.kus) + (x.bsl.n ? " · " + (100 * x.bsl.kus / x.bsl.n).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + "%" : "")],
-      ["TBL 32-0", (x) => bicim(x.tbl.kus) + (x.tbl.n ? " · " + (100 * x.tbl.kus / x.tbl.n).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + "%" : "")],
-      ["Sezon (BSL · TBL)", (x) => bicim(x.bsl.n) + " · " + bicim(x.tbl.n)],
-    ];
-    const tb = el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", { class: "s" }, "Önce"), el("th", { class: "s" }, "Sonra"))));
+    const yuzde2 = (a, b) => (b ? "%" + (100 * a / b).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : null);
+    const tb = el("table", { class: "karsi" }, el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", { class: "s" }, "Önce"), el("th", { class: "s" }, "Sonra"), el("th", { class: "s h" }, "Hedef"))));
     const gov = el("tbody");
-    satirlar.forEach(([ad, f]) => gov.append(el("tr", {}, el("td", {}, ad), el("td", { class: "s" }, hucre(once, f)), el("td", { class: "s" }, sonra ? hucre(sonra, f) : "henüz yok"))));
+    ["bsl", "tbl"].forEach((lg) => {
+      const H = HEDEF[lg], n = MAC[lg];
+      gov.append(el("tr", { class: "lig" }, el("td", { colspan: 4 }, LIG_AD[lg])));
+      const satir = (ad, f, hedef) => {
+        const o = f(once[lg]), s2 = sonra ? f(sonra[lg]) : null;
+        gov.append(el("tr", {}, el("td", {}, ad), el("td", { class: "s" }, o == null ? "–" : o), el("td", { class: "s" }, s2 == null ? (sonra ? "–" : "henüz yok") : s2), el("td", { class: "s h" }, hedef)));
+      };
+      satir("Ortalama galibiyet", (x) => (x.ort == null ? null : ondalik(x.ort) + " / " + n), ondalik(H.ort));
+      satir("Şampiyonluk", (x) => (x.lig ? yuzde(x.samp, x.lig) + " · " + bicim(x.samp) + "/" + bicim(x.lig) : null), "%" + ondalik(H.samp));
+      satir(n + "-0", (x) => (x.n ? yuzde2(x.kus, x.n) + " · " + bicim(x.kus) : null), "%" + H.kus.toLocaleString("tr-TR", { minimumFractionDigits: 2 }));
+      satir("Sezon", (x) => bicim(x.n), "");
+    });
     tb.append(gov); kart.append(el("div", { class: "tablo" }, tb));
-    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Önce: sayacın başından (" + gunEtiket(BASLANGIC) + ") milattan önceki güne. 30-0 oranı: o ligde oynanan sezonların yüzde kaçı kayıpsız. Şampiyonluk: lig + play-off oyunlarının yüzde kaçı."));
+    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Önce: sayacın başından (" + gunEtiket(BASLANGIC) + ") milattan önceki güne. Şampiyonluk: lig + play-off oyunlarının yüzde kaçı. " +
+      "Hedef: oyunun simülasyonundaki gerçekçi oyuncu; gerçek ortalama oyuncu karışımına göre biraz farklı çıkabilir."));
     ic.append(kart);
+  }
+
+  // ---- kural sayımı: gerçek oyunlarda kurulan beşlerin yüzde kaçında hangi kural, hangi basamakta tuttu ----
+  function kuralKarti(ic, t, aralikAd) {
+    const kart = el("div", { class: "kart" }, el("h2", {}, "Kurallar", el("small", {}, aralikAd + " · kurulan beşlerin yüzde kaçında tuttu")));
+    ic.append(kart);
+    const ligler = ["bsl", "tbl"].filter((lg) => t.kr[lg + "_bes"]);
+    if (!ligler.length) { kart.append(el("div", { class: "bos" }, "Bu aralıkta kural kaydı yok (kural sayımı " + gunEtiket(MILAT.gun) + "'de başladı).")); return; }
+    const kap = el("div", { class: "kurallar" });
+    ligler.forEach((lg) => {
+      const bes = t.kr[lg + "_bes"];
+      let an = 0, at = 0;
+      Object.entries(t.kr).forEach(([k, v]) => { const m = k.match(new RegExp("^" + lg + "_arti_(\\d+)$")); if (m) { an += v; at += v * +m[1]; } });
+      const sut = el("div", {}, el("h3", {}, LIG_AD[lg], el("small", {}, bicim(bes) + " beş" + (an ? " · beş başına " + ondalik(at / an) + " artı" : ""))));
+      KURAL_GRUP.forEach(([grup, kurallar]) => {
+        sut.append(el("div", { class: "kgrup" }, grup));
+        kurallar.forEach(([kod, ad, arti]) => {
+          const b = [1, 2, 3].map((i) => t.kr[lg + "_" + kod + "_" + i] || 0), top = b[0] + b[1] + b[2];
+          const yol = el("div", { class: "yol" });
+          b.forEach((v, i) => { if (v) yol.append(el("i", { style: "width:" + (100 * v / bes) + "%;background:" + BAS_RENK[arti][i] })); });
+          sut.append(el("div", { class: "ksatir" + (top ? "" : " yok"), title: ad + ": " + b.map((v, i) => (i + 1) + ". basamak " + yuzde(v, bes)).join(" · ") },
+            el("span", { class: "ad " + (arti ? "arti" : "eksi") }, ad), yol, el("b", {}, yuzde(top, bes))));
+        });
+      });
+      kap.append(sut);
+    });
+    kart.append(kap);
+    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Çubuk: kuralın tuttuğu beşlerin payı; koyulaştıkça 2. ve 3. basamak (üstüne gelince basamak basamak). Kurulan her beş bir kez sayılır."));
   }
 
   // ---- SVG çizgi grafik: tek eksen, çarpı çizgisi + ipucu ----
@@ -450,7 +506,13 @@ details[open]>summary::before{content:"▾ "}
       for (let j = 0; j < oy; j++) { const l = Math.random() < 0.7 ? "bsl" : "tbl", t = Math.random() < 0.6 ? "sezon" : "lig", n = MAC[l];
         const g = Math.max(0, Math.min(n, Math.round(n * (0.62 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.25))));
         sn[l + "_" + t + "_" + g] = (sn[l + "_" + t + "_" + g] || 0) + 1; if (g === n) otuz++; if (t === "lig" && g >= n * 0.75 && Math.random() < 0.5) { samp++; sp[l] = (sp[l] || 0) + 1; } }
-      gun[gunAnahtar(x)] = { acilis: ac, oyna: oy, tekil: kisi, yeni: Math.round(kisi * 0.35), otuz: otuz, sampiyon: samp, k: k, s: sn, sp: sp,
+      const kr = {}, P = { sicak: 0.46, soguk: 0.12, cizgi: 0.4, titrek: 0.14, dis: 0.2, sutor: 0.12, boyali: 0.15, ikinci: 0.37, pota: 0.39, potabos: 0.12, ribaund: 0.07,
+        asist: 0.4, calma: 0.45, paylasim: 0.16, kayip: 0.12, topyok: 0.24, tekkisi: 0.15, omurga: 0.1, yildiz: 0.07, balkan: 0.04, kazanan: 0.25, emektar: 0.25, kulup: 0.3, eski: 0.3, faul: 0.07, rotasyon: 0.18 };
+      Object.keys(ag).forEach((l) => { const bes = Math.round(oy * ag[l]); if (!bes) return; kr[l + "_bes"] = bes;
+        Object.entries(P).forEach(([kod, p]) => { const n = Math.round(bes * p * (0.8 + 0.4 * Math.random())), n1 = Math.round(n * 0.55), n2 = Math.round(n * 0.3);
+          [n1, n2, n - n1 - n2].forEach((v, i) => { if (v > 0) kr[l + "_" + kod + "_" + (i + 1)] = v; }); });
+        [[2, 0.1], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.1], [7, 0.05]].forEach(([a, w]) => { kr[l + "_arti_" + a] = Math.round(bes * w); }); });
+      gun[gunAnahtar(x)] = { acilis: ac, oyna: oy, tekil: kisi, yeni: Math.round(kisi * 0.35), otuz: otuz, sampiyon: samp, k: k, s: sn, sp: sp, kr: kr,
         c: { tel_tarayici: Math.round(ac * 0.55), tel_uygulama: Math.round(ac * 0.2), pc_tarayici: Math.round(ac * 0.22), pc_uygulama: Math.round(ac * 0.03) } };
     }
     const toplam = {}; Object.values(gun).forEach((x) => ["acilis", "oyna", "yeni", "otuz", "sampiyon"].forEach((a2) => { toplam[a2] = (toplam[a2] || 0) + x[a2]; }));
