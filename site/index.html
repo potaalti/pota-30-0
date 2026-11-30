@@ -43,6 +43,8 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10p
 .secici button{padding:6px 11px;border-radius:999px;font-weight:600;font-size:13px;color:var(--soluk)}
 .secici button.aktif{background:var(--vurgu);color:var(--vurgu-uzeri)}
 .ayarlar{display:flex;gap:6px;flex-wrap:wrap}
+.kulup-sec{appearance:none;-webkit-appearance:none;background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:6px 12px;color:var(--soluk);font:600 13px var(--govde);max-width:190px;cursor:pointer}
+.kulup-sec.aktif{background:var(--vurgu);color:var(--vurgu-uzeri);border-color:var(--vurgu)}
 details.kural{font-size:13px;color:var(--soluk);margin:0 0 10px}
 details.kural summary{cursor:pointer;font-weight:600}
 details.kural b{color:var(--yazi)}
@@ -311,6 +313,7 @@ footer{margin-top:28px;font-size:11.5px;color:var(--soluk)}
     <div class="ayarlar">
       <div class="secici" id="ligSec"><button data-lig="bsl" class="aktif">BSL</button><button data-lig="tbl">TBL</button></div>
       <div class="secici" id="donemSec" title="Çark yalnız seçili dönemlerden takım çeker; birden çoğu seçilebilir"></div>
+      <select class="kulup-sec" id="kulupSec" title="Kulüp modu: çark yalnız bu kulübün sezonlarından çeker" aria-label="Kulüp"></select>
       <div class="secici" id="modSec"><button data-mod="serbest" class="aktif">Serbest</button><button data-mod="yz">vs AI</button><button data-mod="iki">2 kişi</button></div>
       <div class="secici" id="formatSec" title="Oyun türü"><button data-format="sezon" class="aktif" title="30 (TBL 32) maçlık sezon">Sezon</button><button data-format="lig" title="Gerçek takımlarla lig tablosu, ilk 8 play-off">Lig + play-off</button></div>
       <button class="yukle gizli" id="yukle" title="Telefona uygulama olarak kur">⬇ Uygulamayı yükle</button>

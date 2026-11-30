@@ -160,9 +160,10 @@
       ara: "", suzgec: 0, sirala: "vp", panelElle: null, cevrim: null, ikiTur: oku("ikiTur", "uzak"), donem: donemOku(ayar.lig),
     };
     if (cift) S.taraflar.push(yz ? yeniTaraf("AI", true, null) : yeniTaraf(oku("ad2", "Oyuncu 2"), false, oku("dizilis2_" + ayar.lig, null)));
+    S.kulup = kulupGecerli(ayar.lig, oku("kulup:" + ayar.lig, 0), S.donem);
     $("baslik").textContent = veri.mac + "-0";
     $("yzBes").classList.toggle("gizli", !cift);
-    kuralYaz(); donemCiz();
+    kuralYaz(); donemCiz(); kulupCiz();
     $("sonuc").classList.add("gizli");
     makaraCiz(null);
     const kayit = ayar.mod === "gunluk" ? oku("gunluk:" + tohum, null) : null;
@@ -180,7 +181,7 @@
     $("kural").innerHTML = (S.cift
       ? kac(a[0]) + " ve " + kac(a[1]) + " " + (S.kaynak === "sabit" ? "aynı takım-sezondan" : "her tur çarktan çıkan takım-sezondan") + " <b>sırayla</b> oyuncu seçer (her tur ilk seçen değişir); seçilen oyuncu rakibe kalmaz. " +
         (S.iki ? "Aynı cihazda oynanır: sıra kimdeyse saha onun beşini gösterir, telefon ona geçer. " : "")
-      : "Her turda " + S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
+      : "Her turda " + (S.kulup ? "<b>" + kac(kulupAdi(S.kulup)) + "</b> kulübünün " + sz[0] + " … " + sz[sz.length - 1] + " arasındaki sezonlarından biri çıkar" : S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar") + "; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
@@ -226,7 +227,27 @@
     const tum = DONEMLER[lig] || [], k = String(oku("donem:" + lig, tum.join(","))).split(",").filter((x) => tum.includes(x));
     return k.length ? k : tum;
   }
-  function havuz() { const d = S.donem || []; return S.veri.takimlar.filter((x) => d.includes(donemOf(x))); }
+  function havuz() { const d = S.donem || []; return S.veri.takimlar.filter((x) => d.includes(donemOf(x)) && (!S.kulup || x.kulup === S.kulup)); }
+  // ---- kulüp modu (2026-11-30, kullanıcıyla): çark yalnız seçilen kulübün sezonlarından çeker ("Efes'in tüm zamanlar beşi").
+  // Listede seçili dönemlerde en az 6 sezonu olan kulüpler var (5 seçim + yeniden çevirme payı). Odada kuran seçer.
+  const KULUP_EN_AZ = 6;
+  function kulupListesi(lig, donem) {
+    const m = {};
+    window.VERI[lig].takimlar.forEach((t) => { if (!donem.includes(donemOf(t))) return;
+      const x = m[t.kulup] || (m[t.kulup] = { id: t.kulup, n: 0, ad: t.ad, sezon: t.sezon }); x.n++; if (t.sezon > x.sezon) { x.sezon = t.sezon; x.ad = t.ad; } });
+    return Object.values(m).filter((x) => x.n >= KULUP_EN_AZ).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+  }
+  function kulupGecerli(lig, id, donem) { return id && kulupListesi(lig, donem).some((x) => x.id === id) ? id : 0; }
+  function kulupAdi(id) { const l = kulupListesi(S.veri.lig, S.donem).filter((x) => x.id === id)[0]; return l ? l.ad : ""; }
+  function kulupCiz() {
+    const k = $("kulupSec"); if (!k || !S) return;
+    k.innerHTML = '<option value="0">Tüm kulüpler</option>' + kulupListesi(ayar.lig, S.donem).map((x) => '<option value="' + x.id + '"' + (x.id === S.kulup ? " selected" : "") + ">" + kac(x.ad) + " · " + x.n + " sezon</option>").join("");
+    k.classList.toggle("aktif", !!S.kulup);
+    k.onchange = () => {
+      if (S.cevrim) { toast("Odadayken kulüp değişmez (odayı kuran seçer)"); kulupCiz(); return; }
+      yaz("kulup:" + ayar.lig, +k.value || 0); yeniOyun();
+    };
+  }
 
   // ---- çark ----
   function cek(filtre) {
@@ -1588,7 +1609,7 @@
     let kod = null;
     for (let i = 0; i < 6 && !kod; i++) { const k = kodUret(); if (!(await Baglanti.odaOku(k))) kod = k; }
     if (!kod) throw new Error("Boş oda kodu bulunamadı");
-    await Baglanti.odaKur(kod, { lig: ayar.lig, donem: S.donem.join(","), sim: ayar.sim, format: ayar.format, surum: SURUM, kaynak: S.kaynak, sabit: sabitId || "", tohum: "oda:" + kod + ":" + Math.random(), kuran: b.uid, zaman: Date.now() });
+    await Baglanti.odaKur(kod, { lig: ayar.lig, donem: S.donem.join(","), kulup: S.kulup || 0, sim: ayar.sim, format: ayar.format, surum: SURUM, kaynak: S.kaynak, sabit: sabitId || "", tohum: "oda:" + kod + ":" + Math.random(), kuran: b.uid, zaman: Date.now() });
     await Baglanti.oyuncuYaz(kod, 0, { ad: ad, uid: b.uid, surum: SURUM });
     await odayaBaglan(kod);
   }
@@ -1622,7 +1643,8 @@
     S.tohum = oda.ayar.tohum; S.kaynak = oda.ayar.kaynak; S.basladi = false;
     if (oda.ayar.donem) S.donem = String(oda.ayar.donem).split(",").filter((x) => (DONEMLER[ayar.lig] || []).includes(x)); // eski odalarda yok: hepsi
     if (!S.donem.length) S.donem = DONEMLER[ayar.lig].slice();
-    donemCiz();
+    S.kulup = kulupGecerli(ayar.lig, +oda.ayar.kulup || 0, S.donem); // eski odalarda yok: bütün kulüpler
+    donemCiz(); kulupCiz(); kuralYaz();
     S.cevrim = { kod: kod, ben: ben, uid: b.uid, islenen: {}, kuyruk: [], kapat: null, toplu: true, yeniIstek: null, tohumKok: oda.ayar.tohum };
     S.oyunNo = 0; S.odaSkor = [0, 0]; S.rakipBakiyor = null;
     S.gorunen = ben;
@@ -1801,7 +1823,7 @@
     ["ligSec", "modSec", "formatSec"].forEach((id) => {
       Array.prototype.forEach.call($(id).children, (b) => { const a = Object.keys(b.dataset)[0]; b.classList.toggle("aktif", String(ayar[a]) === b.dataset[a]); });
     });
-    donemCiz();
+    donemCiz(); kulupCiz();
   }
   // dönem seçici: çoklu seçim, en az biri açık kalır
   function donemCiz() {
@@ -1953,7 +1975,7 @@
     try {
       for (let k = 0; k < n; k++) {
         S = Object.assign({}, eski, { veri: window.VERI[lig], sistem: lig === "tbl" ? "ao" : "bes", sim: "klasik", kaynak: "cark", cift: true, yzMod: true, iki: false, cevrim: null,
-          alinan: {}, cekilen: {}, minTrOzel: null, donem: DONEMLER[lig], tohum: "yt" + (tohum || 1) + "_" + k, zorluk: typeof seviyeAd === "object" ? "orta" : seviyeAd, turdaSecen: [], tur: 0, oyunNo: 0, takim: null, bitti: false });
+          alinan: {}, cekilen: {}, minTrOzel: null, donem: DONEMLER[lig], kulup: 0, tohum: "yt" + (tohum || 1) + "_" + k, zorluk: typeof seviyeAd === "object" ? "orta" : seviyeAd, turdaSecen: [], tur: 0, oyunNo: 0, takim: null, bitti: false });
         S.rng = mulberry(hash(S.tohum));
         S.taraflar = [yeniTaraf("İnsan", false, null, lig), yeniTaraf("AI", true, null, lig)];
         const r = S.rng, seviye = typeof seviyeAd === "object" ? seviyeAd : yzSeviye(seviyeAd);
