@@ -34,45 +34,43 @@
   function yerlerOf(taraf, diz) { const d = DZ()[diz || taraf.dizilis] || DZ()[Object.keys(DZ())[0]]; return d.yerler.slice(); }
   const KONUM = [[50, 80], [83, 58], [17, 58], [68, 33], [32, 33]]; // sahada yerlerin konumu (% x, % y), dizilişteki sırayla
   const UYUM_CARPAN = [1, 0.92, 0.7]; // mevki uzaklığı 0 / 1 / 2+ (2026-11-20 kullanıcı: mevki dışı 0,8 → 0,7)
-  // ---- Denge: tek terazi (2026-11-29, kullanıcıyla). Kurulan beşe de gerçek takımlara da aynı kurallar işler (kimya dahil).
-  // Güçten galibiyete giden eğri elle ayarlanmaz: oyun açılınca gerçek takımların güçlerinden ve gerçek kayıtlarından uydurulur
-  // (gercekEgri). Gerçek bir takımı aynen kuran gerçek kaydına yakın oynar, ondan iyisini kuran daha çok kazanır. Normal sezon
-  // ve play-off aynı eğriyle oynanır. Önceki elle ayarlar (kaydırma, kolaylık, lig eki, play-off'ta kimya ×2,5) kalktı.
-  // Lig başına iki ayar kaldı, ikisi de kullanıcının hedefi için (2026-11-29; gerçekçi oyuncu simülasyonuyla ölçüldü):
-  //   dik: eğrinin ölçeği bu kata bölünür (güç farkı galibiyete biraz daha çok yansır). Amaç: 30-0 ile 32-0 iki ligde
-  //        aşağı yukarı aynı sıklıkta (kullanıcı: en çok 0,1-0,2 puan fark). Ölçüm (son kural düzeniyle): BSL %0,50, TBL %0,42.
-  //   po:  play-off desteği, play-off maçlarında kurulan beşe ek güç. Amaç: şampiyonluk ~%22 (kullanıcı, 2026-11-29; önce ~%20).
-  //        Ölçüm: BSL %22,4, TBL %22,1 (yalnız VP'ye bakan %18 / %15, en iyi oynayan %36 / %26).
-  //        BSL'de büyük: gerçek şampiyonlar da aynı kurallarla (şut isabeti, kimya) güçlü.
-  //   Eşikler: dis/pota artı (üçlük/blok), as/st/ts artı baremleri, tsa Soğuk eller, tk Top kaybı, kul Top yetmiyor,
-  //   rb Ribaund alan yok, asAlt Top paylaşımı zayıf, sutor Şutör yok, boyali Boyalı alan kalabalık, potaBos Pota boş.
-  // Kural düzeni (2026-11-29, kullanıcı: "ince eleyip sık dokuyarak"). Her eşik dört ölçüte göre konuldu:
-  //   1. Gerçek etki: biten sezonların gerçek ilk beşlerinde, VP gücü ve top kullanımı sabitken istatistiğin galibiyete etkisi
-  //      (kötü takımda şişen "boş istatistik" düzeltilmiş). Eşik etkinin başladığı yerde, kademe etki sürdüğü sürece.
-  //   2. Emsal: Basketball GM sinerjisi (azalan getiri), FIFA Ultimate Team kimyası (basamaklı), Dean Oliver'ın dört faktörü.
-  //   3. Görülme: oyunda kurulan beşlerde artılar ~%15-60, eksiler ~%5-25 görülsün; hiçbir kural kaybolmasın.
-  //   4. Karar: kurallara bakan oyuncu ile bakmayan arasında fark yaratsın.
-  const DENGE = {
-    bsl: { dik: 1.2, po: 9.5,
-      esik: { dis: 1.1, pota: 1.1, as: 13.5, st: 5.5, ts: 60, tsa: 57.5, tk: 11.5, kul: 73, rb: 22.5, asAlt: 10, sutor: 1.8, boyali: 0.7, potaBos: 0.65 } },
-    tbl: { dik: 1.25, po: 4.75,
-      esik: { dis: 1.1, pota: 1.1, as: 15.5, st: 5.5, ts: 58.5, tsa: 56, tk: 11.5, kul: 73, rb: 23.5, asAlt: 11, sutor: 1.85, boyali: 0.7, potaBos: 0.6 } },
+  // ---- Denge (2026-11-30, kullanıcıyla üç aşamada: 1- eşikler, 2- güç, 3- eğri) ----
+  // Tek terazi: kurulan beşe de gerçek takımlara da aynı kurallar işler. Güçten galibiyete giden eğri oyun açılınca gerçek
+  // takımların güçlerinden ve gerçek kayıtlarından uydurulur (gercekEgri). Gerçek takımda kendi tanımı gereği tutan iki kimya
+  // kuralı sayılmaz: Eski takım arkadaşları (beşi zaten aynı kadroda) ve Kazanan kültürü (ilk 2-3'te bitirdiği için).
+  // Kurallar lig başına en çok üç basamaklı (KURAL: [eşikler, puanlar]):
+  //   1. basamak analizle: gerçek etki varsa etkinin başladığı yer, yoksa gerçek ligin üst / alt çeyreği; oyunda görülme
+  //      sıklığı sınır (en az ~%7,5; gerçekte etkisi olmayan artılar ~%40, kullanıcı: "insanlar çok eşik kazansın, keyif alsın").
+  //   2. ve 3. basamak: 1. basamağı geçen beşlerin en iyi yarısı ve en iyi beşte biri (%2'den az görülecekse yok).
+  //   Puan sınıfı, gerçek ilk beşlerde basamağın etkisinden: güçlü 2 · 3 · 4, orta 1,5 · 2 · 3, zayıf ya da yok 1 · 1,5 · 2.
+  // Lig başına iki ayar (kullanıcının hedefi: gerçekçi oyuncuya şampiyonluk ~%20, 30-0 / 32-0 %0,25-0,35):
+  //   dik: eğrinin ölçeği bu kata bölünür. po: play-off'ta kurulan beşe ek güç (TBL'de gerekmedi).
+  //   Ölçüm (gerçekçi oyuncu): BSL 20,7 galibiyet / şampiyonluk %19,9 / 30-0 %0,30; TBL 23,3 / %20,2 / 32-0 %0,30.
+  const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
+  const KURAL = {
+    bsl: {
+      ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[74.5, 77, 79.5], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
+      dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: [[0.7, 0.3, 0.1], P_GUCLU],
+      hr: [[8.5, 9.5, 11], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
+      as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[10, 9, 8], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
+      kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 17.5, 14.5], P_ZAYIF],
+      omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
+      dik: 1.04, po: 7.5 },
+    tbl: {
+      ts: [[59, 60.5, 62], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
+      dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: [[0.7, 0.4, 0.2], P_GUCLU],
+      hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.3, 1.6, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
+      as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[11.5, 10, 9], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
+      kul: [[73, 76.5, 79.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
+      omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
+      dik: 1.08, po: 0 },
   };
-  // Kadro kimyası: 2 oyuncuyla, +2 (gerçek takımlarda da hesaplanır)
-  const KIMYA = { kisi: 2, puan: 2, adlar: ["Yerli omurga", "Kulüp ruhu", "Eski takım arkadaşları"] };
+  const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
     "YUNANİSTAN", "BULGARİSTAN", "ARNAVUTLUK", "ROMANYA"];
-  // 2026-11-27 kullanıcıyla (eşikler kullanıcının, puanlar Claude'un önerisi; simülasyonla ölçüldü, toplam etki ~+0,1 galibiyet):
-  // Çizgi sağlam +1,5 (beşin serbest atışı ≥%79), Çizgide titrek −1,5 (<%67 / TBL <%65), İkinci şans +1,5 (hücum ribaundu ≥9,5 / ≥10,5),
-  // Faul sorunu −1,5 (faul ≥14 / ≥14,25), Rotasyon oyuncuları −1,5 (en az 2 oyuncu <20 dk), Yerli yıldız +2 (en yüksek VP'li Türk),
-  // Kazanan kültürü +2 (en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımdan). Kadro kimyası gibi yalnız kurulan beşlere işler.
-  // 2026-11-29 kural düzeni: İkinci şans BSL 9,5 → 9, TBL 10,5 → 9,5; Çizgide titrek TBL %65 → %67; Faul sorunu 14 / 14,25 → 13,5
-  const YENI_ESIK = { bsl: { ftUst: 0.79, ftAlt: 0.67, hr: 9, fl: 13.5 }, tbl: { ftUst: 0.79, ftAlt: 0.67, hr: 9.5, fl: 13.5 } };
-  const EMEKTAR = { bsl: 8, tbl: 9 }; // Lig emektarı: ligde bu kadar farklı sezon oynamış oyuncu (2026-11-29, kullanıcıyla)
-  const TEK_KISI = { bsl: 0.33, tbl: 0.34 }; // Topu tek kişi tutuyor: bir oyuncu beşin top kullanımının bu payından fazlası, −2 (2026-11-27, kullanıcı: BSL %33, TBL %34)
-  function denge() { return klasik() ? DENGE[S.veri.lig] : null; }
-  function egriOlcek() { const d = denge(); return d ? gercekEgri().olcek / d.dik : S.veri.egri.olcek; }
-  function egriOrta() { return denge() ? gercekEgri().orta : S.veri.egri.orta; }
+  function kural() { return KURAL[S.veri.lig]; }
+  function egriOlcek() { return gercekEgri().olcek / kural().dik; }
+  function egriOrta() { return gercekEgri().orta; }
   const MIN_TR_LIG = { bsl: 1, tbl: 3 };
   const YZ_AD = { kolay: "Kolay", orta: "Orta", zor: "Zor" };
   const AI_GOSTER_MS = 2600; // AI seçince onun beşi sahada bu kadar görünür
@@ -186,7 +184,7 @@
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
-      "Gerçek takımlar da aynı kurallarla hesaplanır; play-off'ta kurulan beşe destek verilir. Hedef: <b>" + S.veri.mac + "-0</b>.";
+      "Gerçek takımlar da aynı kurallarla hesaplanır" + (kural().po ? "; play-off'ta kurulan beşe destek verilir" : "") + ". Hedef: <b>" + S.veri.mac + "-0</b>.";
   }
 
   function minTr() { return S.minTrOzel !== null ? S.minTrOzel : (MIN_TR_LIG[S.veri.lig] || 2); }
@@ -515,21 +513,7 @@
   // gerçek ilk beşlerin üst çeyreğindeyse ve rakibin toplam top kaybı da üst çeyrekteyse çalıcılar rakibi cezalandırır:
   // baskı = (çalma − barem) + (rakibin kaybı − barem); Klasik'te +1 + 1,5 × baskı güç (en çok 5), Maç motorunda rakibin
   // top kaybı oranı +%1 + %1 × baskı (en çok %4; ~0,8 sayı/maç başına).
-  const baremOnbellek = {};
-  function calmaBaremi() {
-    const lig = S.veri.lig, d = denge();
-    if (d) return { st: d.esik.st, tk: d.esik.tk, ts: d.esik.ts, tsAlt: d.esik.tsa, as: d.esik.as }; // 2026-11-26 denge: sabit baremler
-    if (!baremOnbellek[lig]) {
-      // Baremler gerçek ilk beşlerin dağılımından (2026-11-19, kullanıcı: "aralıklar dar"): artı en iyi ~%15'lik dilime,
-      // eksi en kötü ~%15'lik dilime; arası nötr. Top kaybı kullanıcının verdiği sabit 10 (BSL'de ~%80, TBL'de ~%85 dilimi).
-      const st = [], tk = [], ts = [], as = [];
-      S.veri.takimlar.forEach((t) => { const b = t.oyuncular.slice().sort((a, c) => c.dk * c.mac - a.dk * a.mac).slice(0, 5);
-        st.push(b.reduce((x, o) => x + (o.st || 0), 0)); tk.push(b.reduce((x, o) => x + (o.tk || 0), 0)); ts.push(besTS(b)); as.push(b.reduce((x, o) => x + (o.as || 0), 0)); });
-      const dilim = (v, p) => { const s = v.slice().sort((a, c) => a - c); return s[Math.floor(p * (s.length - 1))]; };
-      baremOnbellek[lig] = { st: dilim(st, 0.85), tk: 10, ts: dilim(ts, 0.85), tsAlt: dilim(ts, 0.15), as: dilim(as, 0.85) };
-    }
-    return baremOnbellek[lig];
-  }
+  function calmaBaremi() { const K = kural(); return { st: K.st[0][0], tk: K.tk[0][0], ts: K.ts[0][0], tsAlt: K.tsAlt[0][0], as: K.as[0][0] }; } // kural tablosunun 1. basamakları
   // beşin gerçek şut yüzdesi (TS%, yüzde): toplam sayı / toplam 2 × (şut + 0,44 × serbest atış); oyuncunun ts'inden
   function besTS(os) { let sy = 0, h = 0; os.forEach((o) => { if (o && o.ts > 0) { sy += o.sy; h += o.sy / o.ts; } }); return h ? 100 * sy / h : 0; }
   // Efektif şut baremi (ekranda "Efektif şut"; 2026-11-19, kullanıcı: "diğer baremler kadar etki etmesin"): üst çeyreğin üstü artı, altı sıfır.
@@ -588,152 +572,112 @@
     if (!kariyerOnbellek[lig]) { const m = {}; S.veri.takimlar.forEach((t) => t.oyuncular.forEach((o) => { (m[o.k] = m[o.k] || []).push(t.id); })); kariyerOnbellek[lig] = m; }
     return kariyerOnbellek[lig][k] || [];
   }
-  function kimyaUyumu(os, takimlar, gercek) {
-    const c = [], d = denge(), kisi = d ? KIMYA.kisi : 3, puan = d ? KIMYA.puan : 1; // 2026-11-26 denge: 3 → 2 oyuncu, +1 → +2
-    const trler = os.map((o, i) => (o.tr ? i : -1)).filter((i) => i >= 0);
-    if (S.veri.lig === "tbl" && d) { // TBL (2026-11-29): herkes zaten en az 3 Türk alıyor; omurga = 3 Türk de kendi takımında ilk beşte
-      const ilkTr = trler.filter((i) => takimlar && takimlar[i] && ilkBesSet(takimlar[i].id).has(os[i].k));
-      if (ilkTr.length >= 3) c.push({ ad: "Yerli omurga", aciklama: "en az 3 Türk, hepsi kendi takımında ilk beşte", d: 2, kim: ilkTr });
-    } else {
-      const enAzTr = S.veri.lig === "tbl" ? 4 : 2; // BSL'de 2 Türk (2026-11-25 kullanıcı; gerçekte de 2. Türk'ten itibaren ~+2 güç)
-      if (trler.length >= enAzTr) c.push({ ad: "Yerli omurga", aciklama: "en az " + enAzTr + " Türk oyuncu", d: 2, kim: trler });
-    }
-    // Balkan (2026-11-27, kullanıcı): yabancılardan en az 2'si eski Yugoslavya, Yunanistan, Bulgaristan, Arnavutluk ya da Romanya'dan, +2
-    const balkan = os.map((o, i) => (!o.tr && BALKAN.indexOf(o.ulke) >= 0 ? i : -1)).filter((i) => i >= 0);
-    if (d && balkan.length >= 2) c.push({ ad: "Balkan", aciklama: "Balkan ülkelerinden en az 2 yabancı", d: 2, kim: balkan });
-    if (d) yeniKurallar(os, takimlar).forEach((x) => c.push(x));
-    if (gercek || S.kaynak !== "sabit") { // tek takım-sezon havuzunda herkes zaten aynı kadrodan (gerçek takıma hep işler)
-      const kulup = {};
-      takimlar.forEach((t, i) => { if (t && t.kulup) (kulup[t.kulup] = kulup[t.kulup] || []).push(i); });
-      const kg = Object.values(kulup).filter((l) => l.length >= kisi && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length)[0];
-      // basamaklı (2026-11-29, FIFA kimyası gibi): 2 oyuncu +2, 3 oyuncu +3, 4+ oyuncu +4
-      if (kg) c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: d ? Math.min(4, kg.length) : puan, kim: kg, sezonlu: true });
-      const birlikte = {};
-      os.forEach((o, i) => { if (o.k) new Set(kariyer(o.k)).forEach((id) => { (birlikte[id] = birlikte[id] || []).push(i); }); });
-      const bg = Object.keys(birlikte).filter((id) => birlikte[id].length >= kisi).sort((a, b) => birlikte[b].length - birlikte[a].length)[0];
-      // basamaklı (2026-11-29): 2 oyuncu +1, 3 oyuncu +2, 4+ oyuncu +3 (TBL'de beşlerin ~%70'inde en az 2 eski takım arkadaşı var)
-      if (bg) { const m = birlikte[bg].length;
-        c.push({ ad: "Eski takım arkadaşları", aciklama: m + " oyuncu kariyerlerinin bir sezonunda aynı kadroda oynamış", d: d ? Math.min(3, m - 1) : puan, kim: birlikte[bg], takim: bg }); }
-    }
-    return c;
-  }
   const takimSiraOnbellek = {};
   function takimSirasi(id) {
     const lig = S.veri.lig;
     if (!takimSiraOnbellek[lig]) { const m = {}; S.veri.takimlar.forEach((t) => { m[t.id] = t.sira; }); takimSiraOnbellek[lig] = m; }
     return takimSiraOnbellek[lig][id];
   }
-  function yeniKurallar(os, takimlar) {
-    const c = [], e = YENI_ESIK[S.veri.lig], top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), yuz = (x) => "%" + Math.round(100 * x);
-    const sd = top("sd"), ft = sd > 0 ? top("sa") / sd : null;
-    // Çizgi sağlam / titrek ±1,5 → ±1 (2026-11-29): serbest atış şut yüzdesinin (Sıcak / Soğuk eller) içinde zaten var
-    if (ft !== null && ft >= e.ftUst) c.push({ ad: "Çizgi sağlam", aciklama: "beşin serbest atışı " + yuz(ft), d: 1 });
-    if (ft !== null && ft < e.ftAlt) c.push({ ad: "Çizgide titrek", aciklama: "beşin serbest atışı " + yuz(ft), d: -1 });
-    if (top("hr") >= e.hr) c.push({ ad: "İkinci şans", aciklama: "beşin hücum ribaundu " + top("hr").toFixed(1).replace(".", ","), d: 1.5 });
-    // Faul sorunu −1,5 → −1, eşik 13,5 (2026-11-29): gerçekte etkisi yok, eski eşikte beşlerin %2-5'inde görülüyordu
-    if (top("fl") >= e.fl) c.push({ ad: "Faul sorunu", aciklama: "beşin maç başı faulü " + top("fl").toFixed(1).replace(".", ","), d: -1 });
-    // Rotasyon oyuncuları (2026-11-29, kullanıcı: "oyundan özellik çıkarma"): 2 oyuncu <24 dk, −1. Eski hali (<20 dk, −1,5)
-    // beşlerin %1-2'sinde görülüyordu; gerçekte etkisi küçük olduğu için puan da küçük
-    const az = os.map((o, i) => ((o.dk || 99) < 24 ? i : -1)).filter((i) => i >= 0);
-    if (az.length >= 2) c.push({ ad: "Rotasyon oyuncuları", aciklama: "en az 2 oyuncu maç başı 24 dakikadan az oynamış", d: -1, kim: az });
-    const yildiz = os.reduce((a, o, i) => ((o.vp || 0) > (os[a].vp || 0) ? i : a), 0);
-    if (os[yildiz].tr) c.push({ ad: "Yerli yıldız", aciklama: "beşin en yüksek VP'li oyuncusu Türk", d: 2, kim: [yildiz] });
-    const ust = (takimlar || []).map((t, i) => (t && (takimSirasi(t.id) || 99) <= 2 ? i : -1)).filter((i) => i >= 0);
-    // Kazanan kültürü +2 → +1 (2026-11-29): oyuncu gücünde takımın lig sırası payı zaten var
-    if (ust.length >= 2) c.push({ ad: "Kazanan kültürü", aciklama: "en az 2 oyuncu o sezon ligi ilk 2'de bitiren takımlardan", d: 1, kim: ust, takimli: true });
-    // Lig emektarı (2026-11-29, kullanıcıyla): en az 2 oyuncu ligde BSL'de 8+, TBL'de 9+ farklı sezon oynamış (TBL verisi 12 sezonluk);
-    // oyunda kurulan beşlerin ~%24 / %27'sinde tutar. Gerçek ilk beşlerde de galibiyetle ilişkili (VP sabitken).
-    const es = EMEKTAR[S.veri.lig], em = os.map((o, i) => (o.k && sezonSayisi(o.k) >= es ? i : -1)).filter((i) => i >= 0);
-    if (em.length >= 2) c.push({ ad: "Lig emektarı", aciklama: "en az 2 oyuncu ligde " + es + "+ sezon oynamış", d: 2, kim: em });
+  // basamak (0-3): x eşiklerin kaçını geçiyor (üst: ≥, alt: <, aşırı: >)
+  const EPS = 1e-9;
+  function basUst(x, e) { return e.filter((v) => x >= v - EPS).length; }
+  function basAlt(x, e) { return e.filter((v) => x < v - EPS).length; }
+  function basAsiri(x, e) { return e.filter((v) => x > v + EPS).length; }
+  function virgul1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace(".", ","); }
+  // basamak noktaları (2026-11-30): çipin içinde küçük ●●○; yer kaplamasın diye yazı yok, tek basamaklı kuralda nokta yok
+  function nokta(b, bn) { return b && bn > 1 ? '<i class="bas" title="' + b + ". basamak (" + bn + ' basamaktan)">' + "●".repeat(b) + "○".repeat(bn - b) + "</i>" : ""; }
+  // Beşin bütün artı / eksileri (kural tablosundan). Her biri: ad, açıklama, puan (d), basamak (b, bn), sağlayan oyuncular (kim).
+  function kurallar(os, takimlar, gercek) {
+    const K = kural(), c = [], top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0);
+    const ek = (ad, b, tablo, isaret, aciklama, x) => { if (b > 0) c.push(Object.assign({ ad: ad, d: isaret * tablo[1][b - 1], b: b, bn: tablo[0].length, aciklama: aciklama }, x || {})); };
+    // şut
+    const ts = besTS(os);
+    ek("Sıcak eller", basUst(ts, K.ts[0]), K.ts, 1, "beşin şut yüzdesi %" + virgul1(ts));
+    if (ts > 0) ek("Soğuk eller", basAlt(ts, K.tsAlt[0]), K.tsAlt, -1, "beşin şut yüzdesi %" + virgul1(ts));
+    const sd = top("sd");
+    if (sd > 0) {
+      const ft = 100 * top("sa") / sd;
+      ek("Çizgi sağlam", basUst(ft, K.ft[0]), K.ft, 1, "beşin serbest atışı %" + Math.round(ft));
+      ek("Çizgide titrek", basAlt(ft, K.ftAlt[0]), K.ftAlt, -1, "beşin serbest atışı %" + Math.round(ft));
+    }
+    // üçlük
+    const u3 = os.map((o) => o.u3 || 0), sirali = u3.slice().sort((a, b) => b - a), sutor = u3.map((x, i) => (x >= K.dis - EPS ? i : -1)).filter((i) => i >= 0);
+    const dis = sirali.length === 5 && sirali[3] >= K.dis - EPS ? 1 + (sirali[4] >= 0.5 - EPS ? 1 : 0) + (sirali[4] >= K.dis - EPS ? 1 : 0) : 0;
+    if (dis) c.push({ ad: "Dış şut bol", d: DIS_PUAN[dis - 1], b: dis, bn: 3, kim: sutor,
+      aciklama: dis === 3 ? "beşi de maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" : sutor.length + " oyuncu maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" + (dis === 2 ? ", beşinci de atıyor" : "") });
+    else ek("Şutör yok", basAlt(sirali[0] || 0, K.sutor[0]), K.sutor, -1, "en iyi üçlükçü maç başı " + virgul1(sirali[0] || 0) + " üçlük"); // Dış şut bol tutarsa düşer (2026-11-30: ikisi bir arada çelişiyordu)
+    const uzun = os.map((o, i) => (o.uz ? i : -1)).filter((i) => i >= 0), uzU3 = uzun.map((i) => u3[i]).sort((a, b) => a - b);
+    if (uzU3.length >= 3) ek("Boyalı alan kalabalık", basAlt(uzU3[2], K.boyali[0]), K.boyali, -1, "en az 3 uzun (mevki 4-5) üçlük atmıyor", { kim: uzun.filter((i) => u3[i] < K.boyali[0][0] - EPS) });
+    // ribaund ve pota
+    ek("İkinci şans", basUst(top("hr"), K.hr[0]), K.hr, 1, "beşin hücum ribaundu " + virgul1(top("hr")));
+    const bl = os.map((o) => o.bl || 0), blM = Math.max.apply(null, bl);
+    ek("Pota koruyucu var", basUst(blM, K.pota[0]), K.pota, 1, "en iyi blokçu maç başı " + virgul1(blM) + " blok", { kim: [bl.indexOf(blM)] });
+    ek("Pota boş", basAlt(blM, K.potaBos[0]), K.potaBos, -1, "en iyi blokçu maç başı " + virgul1(blM) + " blok");
+    ek("Ribaund alan yok", basAlt(top("rb"), K.rb[0]), K.rb, -1, "beşin ribaundu " + virgul1(top("rb")));
+    // pas ve top
+    const as = top("as");
+    ek("Asist baremi", basUst(as, K.as[0]), K.as, 1, "beşin asisti " + virgul1(as));
+    ek("Top paylaşımı zayıf", basAlt(as, K.asAlt[0]), K.asAlt, -1, "beşin asisti " + virgul1(as));
+    ek("Top çalma baremi", basUst(top("st"), K.st[0]), K.st, 1, "beşin top çalması " + virgul1(top("st")));
+    ek("Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk, -1, "beşin top kaybı " + virgul1(top("tk")));
+    const kul = top("kul");
+    ek("Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul, -1, "topu isteyen oyuncu çok"); // 2026-11-20 kullanıcı: değer görünür, sebebi yazılmaz
+    if (kul > 0) {
+      const kk = os.map((o) => o.kul || 0), enK = kk.indexOf(Math.max.apply(null, kk)), pay = 100 * kk[enK] / kul;
+      ek("Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi, -1, "en çok top kullananın beşteki payı %" + Math.round(pay), { kim: [enK] });
+    }
+    // takım
+    ek("Faul sorunu", basUst(top("fl"), K.fl[0]), K.fl, -1, "beşin maç başı faulü " + virgul1(top("fl")));
+    const dk = os.map((o) => o.dk || 99), dkMin = Math.min.apply(null, dk);
+    ek("Rotasyon oyuncuları", basAlt(dkMin, K.dk[0]), K.dk, -1, "en az oynayan oyuncu maç başı " + virgul1(dkMin) + " dakika", { kim: [dk.indexOf(dkMin)] });
+    if (takimlar) kimya(os, takimlar, gercek, K).forEach((x) => c.push(x));
     return c;
+  }
+  // Kadro kimyası ve takım kuralları (takımlar biliniyorsa). Gerçek takımda Kazanan kültürü ve Eski takım arkadaşları sayılmaz.
+  // Kulüp ruhu: aynı kulübün farklı sezonlarından oyuncular. Eski takım arkadaşları: kariyerlerinin bir sezonunda aynı kadroda.
+  function kimya(os, takimlar, gercek, K) {
+    const c = [];
+    const tr = os.map((o, i) => (o.tr ? i : -1)).filter((i) => i >= 0);
+    if (S.veri.lig === "tbl") { // TBL: herkes zaten en az 3 Türk alıyor; omurga = 3 Türk de kendi takımında ilk beşte
+      const ilk = tr.filter((i) => takimlar[i] && ilkBesSet(takimlar[i].id).has(os[i].k));
+      if (ilk.length >= 3) c.push({ ad: "Yerli omurga", aciklama: "en az 3 Türk, hepsi kendi takımında ilk beşte", d: K.omurga, kim: ilk });
+    } else if (tr.length >= 2) c.push({ ad: "Yerli omurga", aciklama: "en az 2 Türk oyuncu", d: K.omurga, kim: tr });
+    // Balkan (2026-11-27, kullanıcı): yabancılardan en az 2'si eski Yugoslavya, Yunanistan, Bulgaristan, Arnavutluk ya da Romanya'dan
+    const balkan = os.map((o, i) => (!o.tr && BALKAN.indexOf(o.ulke) >= 0 ? i : -1)).filter((i) => i >= 0);
+    if (balkan.length >= 2) c.push({ ad: "Balkan", aciklama: "Balkan ülkelerinden en az 2 yabancı", d: K.balkan, kim: balkan });
+    const yildiz = os.reduce((a, o, i) => ((o.vp || 0) > (os[a].vp || 0) ? i : a), 0);
+    if (os[yildiz].tr) c.push({ ad: "Yerli yıldız", aciklama: "beşin en yüksek VP'li oyuncusu Türk", d: K.yildiz, kim: [yildiz] });
+    const em = K.emektar[0].map((sz) => os.map((o, i) => (o.k && sezonSayisi(o.k) >= sz ? i : -1)).filter((i) => i >= 0)), emB = em.filter((x) => x.length >= 2).length;
+    if (emB) c.push({ ad: "Lig emektarı", aciklama: "en az 2 oyuncu ligde " + K.emektar[0][emB - 1] + "+ sezon oynamış", d: K.emektar[1][emB - 1], b: emB, bn: 3, kim: em[emB - 1] });
+    if (!gercek) {
+      const ust3 = takimlar.map((t, i) => (t && (takimSirasi(t.id) || 99) <= 3 ? i : -1)).filter((i) => i >= 0), ust2 = ust3.filter((i) => takimSirasi(takimlar[i].id) <= 2);
+      const kz = ust2.length >= 2 ? 2 : ust3.length >= 2 ? 1 : 0;
+      if (kz) c.push({ ad: "Kazanan kültürü", aciklama: "en az 2 oyuncu o sezon ligi ilk " + (kz === 2 ? 2 : 3) + "'te bitiren takımlardan", d: K.kazanan[kz - 1], b: kz, bn: 2, kim: kz === 2 ? ust2 : ust3, takimli: true });
+    }
+    if (gercek || S.kaynak !== "sabit") { // tek takım-sezon havuzunda herkes zaten aynı kadrodan
+      const kulup = {};
+      takimlar.forEach((t, i) => { if (t && t.kulup) (kulup[t.kulup] = kulup[t.kulup] || []).push(i); });
+      const kg = Object.values(kulup).filter((l) => l.length >= 2 && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length)[0];
+      if (kg) { const b = Math.min(3, kg.length - 1); c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: K.kulup[b - 1], b: b, bn: 3, kim: kg, sezonlu: true }); }
+      if (!gercek) {
+        const birlikte = {};
+        os.forEach((o, i) => { if (o.k) new Set(kariyer(o.k)).forEach((id) => { (birlikte[id] = birlikte[id] || []).push(i); }); });
+        const bg = Object.keys(birlikte).filter((id) => birlikte[id].length >= 2).sort((a, b) => birlikte[b].length - birlikte[a].length)[0];
+        if (bg) { const m = birlikte[bg].length, b = Math.min(3, m - 1);
+          c.push({ ad: "Eski takım arkadaşları", aciklama: m + " oyuncu kariyerlerinin bir sezonunda aynı kadroda oynamış", d: K.eski[b - 1], b: b, bn: 3, kim: birlikte[bg], takim: bg }); }
+      }
+    }
+    return c.map((x) => Object.assign({ uyum: true }, x));
   }
   const ETKI_BASLIK = ["Hücum", "Savunma", "Takım uyumu"];
   const ETKI_GRUP = { "Asist baremi": "Hücum", "Top paylaşımı zayıf": "Hücum", "Top kaybı baremi": "Hücum", "Top yetmiyor": "Hücum", "Topu tek kişi tutuyor": "Hücum",
     "Şut yaratan yok": "Hücum", "Dış şut bol": "Hücum", "Şutör yok": "Hücum", "Boyalı alan kalabalık": "Hücum",
     "Sıcak eller": "Hücum", "Soğuk eller": "Hücum", "Çizgi sağlam": "Hücum", "Çizgide titrek": "Hücum", "İkinci şans": "Hücum", "Faul sorunu": "Savunma",
     "Top çalma baremi": "Savunma", "Ribaund alan yok": "Savunma", "Pota koruyucu var": "Savunma", "Pota boş": "Savunma" };
-  // 2026-11-26 denge: verideki uyum kurallarının eşikleri DENGE'den (adına göre); açıklama da yeni eşikle
-  function uyumKurallari() {
-    const V = S.veri, d = denge();
-    if (!d) return V.uyum || [];
-    const e = d.esik, v = (x) => String(x).replace(".", ",");
-    // 2026-11-29 kural düzeni: Pota koruyucu +2 → +1 (VP bloğu zaten fazla sayıyor), Pota boş −2 → −1 (gerçekte etkisi yok),
-    // Dış şut bol 3 kişiden 4 kişiye (gerçekte etki 4. şutörle başlıyor), Şutör yok −3 → −1,5 (gerçekte etkisi yok)
-    const yeni = { "Pota koruyucu var": { kosul: [["bl", ">=", e.pota]], aciklama: "biri ≥" + v(e.pota) + " blok", puan: 1 },
-      "Pota boş": { kosul: [["bl", ">=", e.potaBos]], aciklama: "kimse ≥" + v(e.potaBos) + " blok yapmıyor", puan: -1 },
-      "Dış şut bol": { kosul: [["u3", ">=", e.dis]], aciklama: "≥" + v(e.dis) + " üçlük atan 4 kişi +2, 5 kişi +3", en_az: 4, puan: 2, kademe: [[4, 2], [5, 3]] },
-      "Şutör yok": { kosul: [["u3", ">=", e.sutor]], aciklama: "kimse ≥" + v(e.sutor) + " üçlük atmıyor", puan: -1.5 },
-      "Boyalı alan kalabalık": { kosul: [["uz", ">=", 1], ["u3", "<", e.boyali]], aciklama: "en az 3 uzun (mevki 4-5) üçlük atmıyor (<" + v(e.boyali) + ")" } };
-    return (V.uyum || []).map((k) => (yeni[k.ad] ? Object.assign({}, k, yeni[k.ad]) : k));
-  }
   function etkiBasligi(e) { return ETKI_GRUP[e.ad] || "Takım uyumu"; }
   function klasikDeger(os, uyumlar, takimlar, gercek) { // gercek: gerçek bir takım-sezonun kendi ilk beşi
-    const V = S.veri;
-    const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0);
-    const etkiler = [];
-    Object.keys(V.eksenler).forEach((ad) => {
-      const f = V.eksenler[ad].formul; let deger = 0;
-      Object.keys(f).forEach((k) => { deger += f[k] * top(k); });
-      const ek = V.esik.eksen[ad], z = (deger - ek.med) / ek.iqr;
-      const d = Math.max(-V.eksenSinir, Math.min(V.eksenSinir, V.eksenKatsayi * z));
-      const soz = z >= 1 ? "çok iyi" : z >= 0.3 ? "iyi" : z > -0.3 ? "ortalama" : z > -1 ? "zayıf" : "çok zayıf";
-      etkiler.push({ ad: V.eksenler[ad].ad + " " + soz, aciklama: deger.toFixed(1) + " (gerçek ilk beş ortancası " + ek.med.toFixed(1) + ")", d: d });
-    });
-    let uyumTop = 0;
-    uyumKurallari().forEach((k) => {
-      const kim = os.map((o, i) => (k.kosul.every((c) => (c[1] === ">=" ? (o[c[0]] || 0) >= c[2] : (o[c[0]] || 0) < c[2])) ? i : -1)).filter((i) => i >= 0), n = kim.length;
-      if ((k.en_az !== undefined && n >= k.en_az) || (k.en_cok !== undefined && n <= k.en_cok)) {
-        let d = k.puan; (k.kademe || []).forEach((x) => { if (n >= x[0]) d = x[1]; }); // kademeli kural (Dış şut bol: 3 → +2, 4 → +3, 5 → +4)
-        etkiler.push({ ad: k.ad, aciklama: k.aciklama + (k.kademe ? " · beşte " + n + " kişi" : ""), d: d, uyum: true, kim: k.en_az !== undefined ? kim : null }); uyumTop += d;
-      }
-    });
-    if (takimlar) kimyaUyumu(os, takimlar, gercek).forEach((k) => { etkiler.push({ ad: k.ad, aciklama: k.aciklama, d: k.d, uyum: true, kim: k.kim, sezonlu: k.sezonlu, takimli: k.takimli, takim: k.takim }); uyumTop += k.d; });
-    if (V.uyumSinir && Math.abs(uyumTop) > V.uyumSinir) etkiler.push({ ad: "Uyum sınırı", aciklama: "uyum kurallarının toplamı en çok ±" + V.uyumSinir, d: Math.sign(uyumTop) * V.uyumSinir - uyumTop, uyum: true, sinir: true });
-    const ROL_AD = { rb: ["Ribaund alan yok", "beşin ribaundu"], as: ["Top paylaşımı zayıf", "beşin toplam asisti"] };
-    const dg = denge(), rol = dg ? { rb: dg.esik.rb, as: dg.esik.asAlt } : V.esik.rol;
-    // eksik birim başına ceza (2026-11-29): Ribaund alan yok 0,6 → 0,4 (gerçekte ribaundun VP ötesinde etkisi yok),
-    // Top paylaşımı zayıf 1,5 → 1
-    const rolKat = dg ? { rb: 0.4, as: 1 } : V.denge;
-    Object.keys(V.denge).forEach((k) => {
-      const v = top(k);
-      if (v < rol[k]) etkiler.push({ ad: (ROL_AD[k] || [k])[0], aciklama: (ROL_AD[k] || [k, "beşin " + k])[1] + " " + v.toFixed(1) + " < " + String(rol[k]).replace(".", ","), d: -(rol[k] - v) * rolKat[k] });
-    });
-    // Top çalma baremi (2026-11-19, kullanıcı): beşin toplam top çalması gerçek ilk beşlerin üst çeyreğindeyse artı,
-    // altındaysa eksi yok; sezonda (gerçek takımlara karşı) da geçerli.
-    const st = top("st"), stB = calmaBaremi().st;
-    if (st >= stB) etkiler.push({ ad: "Top çalma baremi", aciklama: "beşin top çalması " + st.toFixed(1) + " ≥ " + stB.toFixed(1) + (dg ? "" : " (gerçek ilk beşlerin en iyi %15'i)"), d: calmaArtisi(st, stB).guc });
-    // Top kaybı baremi (2026-11-19, kullanıcı): beşin toplam top kaybı gerçek ilk beşlerin üst çeyreğindeyse eksi, altındaysa artı yok
-    const tk = top("tk"), tkB = calmaBaremi().tk;
-    const ts = besTS(os), tsB = calmaBaremi().ts;
-    // Efektif şut ekranda görünmez, güce gizlice işler (2026-11-19, kullanıcı)
-    let gizli = ts >= tsB ? isabetArtisi(ts, tsB).guc : 0;
-    const tsA = calmaBaremi().tsAlt; // alt çeyreğin altı ceza (2026-11-19, kullanıcı); aradaki bölge sıfır
-    if (ts > 0 && ts < tsA) gizli = -isabetArtisi(tsA, ts).guc;
-    if (dg && gizli) { // 2026-11-26 denge: ekranda görünür (Sıcak eller / Soğuk eller), gücü aynı
-      etkiler.push(gizli > 0 ? { ad: "Sıcak eller", aciklama: "beşin şut yüzdesi %" + ts.toFixed(1).replace(".", ",") + " ≥ %" + String(tsB).replace(".", ","), d: gizli }
-        : { ad: "Soğuk eller", aciklama: "beşin şut yüzdesi %" + ts.toFixed(1).replace(".", ",") + " < %" + String(tsA).replace(".", ","), d: gizli });
-      gizli = 0;
-    }
-    if (tk >= tkB) etkiler.push({ ad: "Top kaybı baremi", aciklama: "beşin top kaybı " + tk.toFixed(1) + " ≥ " + tkB.toFixed(1) + " (barem)", d: -calmaArtisi(tk, tkB).guc });
-    // Asist baremi (üst): beşin toplam asisti gerçek ilk beşlerin en iyi %15'indeyse artı (alt taraf: "Top paylaşımı zayıf")
-    const asT = top("as"), asB = calmaBaremi().as;
-    if (asT >= asB) etkiler.push({ ad: "Asist baremi", aciklama: "beşin asisti " + asT.toFixed(1) + " ≥ " + asB.toFixed(1) + (dg ? "" : " (gerçek ilk beşlerin en iyi %15'i)"), d: asistArtisi(asT, asB).guc });
-    const kul = top("kul");
-    // "Şut yaratan yok" (alt bant) 2026-11-20'de kaldırıldı (kullanıcı): oyunda neredeyse hiç tutmuyor, gerçek takımlarda ters çalışıyordu
-    const ust = dg ? dg.esik.kul : V.kullanimUst || V.esik.kullanim;
-    if (V.esik.kullanim && kul > ust) {
-      // basamaklı (2026-11-20 kullanıcı): her kullanimBasamak (1,5) birimde −kullanimUstKatsayi (0,75)
-      const bas = V.kullanimBasamak, kat = V.kullanimUstKatsayi || V.kullanimKatsayi;
-      const n = bas ? Math.ceil((kul - ust) / bas - 1e-9) : kul - ust;
-      // 2026-11-20 kullanıcı: değer görünür, sebebi (kullanım, eşik, basamak) yazılmaz
-      etkiler.push({ ad: "Top yetmiyor", aciklama: "topu isteyen oyuncu çok", d: -Math.min(V.kullanimSinir || 99, n * kat) });
-    }
-    if (dg && kul > 0) { // Topu tek kişi tutuyor (2026-11-27, kullanıcı)
-      const enK = os.reduce((a, o, i) => ((o.kul || 0) > (os[a].kul || 0) ? i : a), 0);
-      if ((os[enK].kul || 0) / kul > TEK_KISI[S.veri.lig]) etkiler.push({ ad: "Topu tek kişi tutuyor", aciklama: "en çok top kullananın beşteki payı %" + Math.round(100 * (os[enK].kul || 0) / kul), d: -2, kim: [enK] });
-    }
-    const R = os.reduce((a, o, i) => a + o.g * uyumlar[i], 0) + etkiler.reduce((a, e) => a + e.d, 0) + gizli;
-    return { etkiler: etkiler, R: R };
+    const etkiler = kurallar(os, takimlar, gercek);
+    return { etkiler: etkiler, R: os.reduce((a, o, i) => a + o.g * uyumlar[i], 0) + etkiler.reduce((a, e) => a + e.d, 0) };
   }
   // ---- gerçek eğri (2026-11-29, tek terazi) ----
   // Biten sezonların gerçek takımları (en az 10 maç): ilk beşleri (en çok süre alan 5) bütün kurallarla, kendi kimyalarıyla hesaplanır.
@@ -903,7 +847,7 @@
       aday[r] = { ad: t.ad, sezon: t.sezon, logo: t.logo, t: t, gercekSira: r, R: klasik() ? gercekGuc(t) : 0, A: havuz ? havuz[i].A : null }; // tek terazi: bütün kurallarla
     }
     const biz = S.taraflar.map((t, j) => ({ ad: t.ad, sezon: "", logo: "", biz: true, j: j, R: hesaplar[j].R, A: hesaplar[j].A })); // tek terazi: ek yok
-    if (denge()) return ligSezonuEsit(hesaplar, aday, biz, tipik, T, rng);
+    if (klasik()) return ligSezonuEsit(hesaplar, aday, biz, tipik, T, rng);
     // kurulan beşlerin maçları: bütün adaylarla ikişer (biri iç saha), birbirleriyle ikişer
     const rakipBilgi = (x) => ({ ad: x.ad, sezon: x.sezon || (x.biz ? "kurulan beş" : ""), logo: x.logo || "" });
     const oyna = (A, B) => { const m = ligMaci(A, B, rng); return { as: m.as, bs: m.bs, p: m.p, kA: m.kA, kB: m.kB, uz: m.uz }; };
@@ -993,8 +937,8 @@
       x.g = Math.max(alt, Math.min(ust, Math.round(tipik[i + 1] * N))); x.m = N - x.g; ust = x.g;
       x.at = (x.t.net || 0) * N; x.ye = 0;
     });
-    // play-off: normal sezonla aynı eğri; kurulan beşe play-off desteği (2026-11-29 kullanıcı: şampiyonluk ~%20). Kimya ×2,5 kalktı.
-    const dp = denge(); if (dp) biz.forEach((b) => { b.R += dp.po; });
+    // play-off: normal sezonla aynı eğri; kurulan beşe play-off desteği (kullanıcı: şampiyonluk ~%20; TBL'de gerekmedi)
+    const po = kural().po; if (po) biz.forEach((b) => { b.R += po; });
     return { tablo: tablo, maclar: maclar, po: playoff(tablo, rng), takimlar: biz, sezon: "tarihî", cikan: [], aradaki: aradaki, tarihi: true };
   }
   function seri(a, b) { return klasik() ? seriK(a, b) : seriM(a, b); }
@@ -1113,7 +1057,7 @@
     };
     const etkiCip = (e, r) => { const kim = r ? etkiKim(e, r) : "";
       return '<span class="' + (e.d >= 0 ? "arti" : "eksi") + (kim ? " kimli" : "") + '" title="' + kac(e.aciklama) + '"' + (kim ? ' data-kim="' + kac(kim) + '" role="button" tabindex="0"' : "") + ">" +
-        kac(e.ad) + " " + (e.d > 0 ? "+" : "") + e.d.toFixed(1) + (kim ? " ▾" : "") + "</span>"; };
+        kac(e.ad) + nokta(e.b, e.bn) + " " + (e.d > 0 ? "+" : "") + e.d.toFixed(1) + (kim ? " ▾" : "") + "</span>"; };
     const etkiSatir = (r, b) => { const l = r.h.etkiler.filter((e) => etkiBasligi(e) === b);
       return '<div class="etkiler rol-satir"><b>' + b + "</b>" + (l.length ? l.map((e) => etkiCip(e, r)).join("") : '<span class="ipucu" style="margin:0">Dengeli</span>') + "</div>"; };
     const rolSatir = (r) => { // beşin rolleri ve sinerjinin sayı katkısı
@@ -1144,7 +1088,7 @@
         hucreler(s.p.o, ALANLAR) + "<td><b>" + (klasik() ? s.guc.toFixed(1) : isaretli(s.guc)) + "</b></td></tr>").join("");
       const top = {}; ALANLAR.forEach((k) => { top[k] = r.taraf.bes.reduce((x, p) => x + (p.o[k] || 0), 0); });
       const etkSat = (ad, ack, d) => "<tr><td colspan=" + ALANLAR.length + ">" + ad + ' <span class="ipucu">' + ack + '</span></td><td class="' + (d >= 0 ? "arti" : "eksi") + '">' + isaretli(d) + "</td></tr>";
-      const etk = (klasik() ? ETKI_BASLIK.map((b) => r.h.etkiler.filter((e) => etkiBasligi(e) === b).map((e) => etkSat(b + ": " + kac(e.ad), kac(e.aciklama), e.d)).join("")).join("")
+      const etk = (klasik() ? ETKI_BASLIK.map((b) => r.h.etkiler.filter((e) => etkiBasligi(e) === b).map((e) => etkSat(b + ": " + kac(e.ad) + (e.b && e.bn > 1 ? " · " + e.b + ". basamak" : ""), kac(e.aciklama), e.d)).join("")).join("")
         : r.h.etkiler.map((e) => etkSat(kac(e.ad), kac(e.aciklama), e.d)).join(""));
       return '<details class="dokum-kap"><summary>' + (S.cift ? kac(r.taraf.ad) + ": " : "") + 'ayrıntılı döküm</summary><div class="yatay"><table><thead><tr><th>Oyuncu</th>' + basliklar(ALANLAR) + (klasik() ? "<th>Güç</th>" : '<th title="Katkı (sayı/maç)">Katkı</th>') + "</tr></thead><tbody>" + satir +
         '<tr class="toplam"><td>Beşin toplamı</td>' + hucreler(top, ALANLAR) + "<td></td></tr>" +
@@ -1322,22 +1266,25 @@
   // ribaund, pas) baştan kırmızı, tutunca yeşile döner; taşmalar (top kaybı, top kullanımı, üçlüksüz uzunlar) yalnız olunca
   // kırmızı görünür. Kadro kimyası ve Sıcak / Soğuk eller sonuca kalır. Gizli modda ve maç motorunda yok.
   function canliCipler(taraf) {
-    const d = denge(); if (!d || ayar.zor) return "";
-    const os = taraf.bes.filter(Boolean).map((p) => p.o), e = d.esik;
-    const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), say = (f) => os.filter(f).length;
-    const cip = (iyi, iyiAd, kotuAd) => '<span class="cip ' + (iyi ? "arti" : "eksi") + '">' + (iyi ? "+ " + iyiAd : "− " + kotuAd) + "</span>";
-    let h = cip(say((o) => (o.u3 || 0) >= e.dis) >= 3, "Dış şut bol", "Dış şut bol") +
-      cip(say((o) => (o.bl || 0) >= e.pota) >= 1, "Pota koruyucu var", "Pota koruyucu var") +
-      cip(top("as") >= e.as, "Asist baremi", "Asist baremi") +
-      cip(top("st") >= e.st, "Top çalma baremi", "Top çalma baremi") +
-      cip(say((o) => (o.u3 || 0) >= e.sutor) >= 1, "Şutör var", "Şutör yok") +
-      cip(say((o) => (o.bl || 0) >= e.potaBos) >= 1, "Pota korunuyor", "Pota boş") +
-      cip(top("rb") >= e.rb, "Ribaund tamam", "Ribaund alan yok") +
-      cip(top("as") >= e.asAlt, "Top paylaşımı iyi", "Top paylaşımı zayıf");
-    if (top("tk") >= e.tk) h += cip(false, "", "Top kaybı baremi");
-    if (top("kul") > e.kul) h += cip(false, "", "Top yetmiyor");
-    if (os.length === 5 && top("kul") > 0 && Math.max.apply(null, os.map((o) => o.kul || 0)) / top("kul") > TEK_KISI[S.veri.lig]) h += cip(false, "", "Topu tek kişi tutuyor");
-    if (say((o) => o.uz && (o.u3 || 0) < e.boyali) >= 3) h += cip(false, "", "Boyalı alan kalabalık");
+    if (ayar.zor) return "";
+    const K = kural(), os = taraf.bes.filter(Boolean).map((p) => p.o);
+    const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), say = (f) => os.filter(f).length, en = (k) => os.reduce((a, o) => Math.max(a, o[k] || 0), 0);
+    const cip = (iyi, iyiAd, kotuAd, b, bn) => '<span class="cip ' + (iyi ? "arti" : "eksi") + '">' + (iyi ? "+ " + iyiAd : "− " + kotuAd) + nokta(b, bn) + "</span>";
+    const u3 = os.map((o) => o.u3 || 0).sort((a, b) => b - a), dis = u3.length >= 4 && u3[3] >= K.dis - EPS;
+    const disB = !dis ? 0 : u3.length < 5 ? 1 : 1 + (u3[4] >= 0.5 - EPS ? 1 : 0) + (u3[4] >= K.dis - EPS ? 1 : 0);
+    const asT = top("as"), stT = top("st"), blM = en("bl"), kul = top("kul"), pay = kul > 0 ? 100 * en("kul") / kul : 0;
+    let h = cip(dis, "Dış şut bol", "Dış şut bol", disB, 3) +
+      cip(basUst(blM, K.pota[0]) > 0, "Pota koruyucu var", "Pota koruyucu var", basUst(blM, K.pota[0]), K.pota[0].length) +
+      cip(basUst(asT, K.as[0]) > 0, "Asist baremi", "Asist baremi", basUst(asT, K.as[0]), K.as[0].length) +
+      cip(basUst(stT, K.st[0]) > 0, "Top çalma baremi", "Top çalma baremi", basUst(stT, K.st[0]), K.st[0].length) +
+      cip(dis || en("u3") >= K.sutor[0][0] - EPS, "Şutör var", "Şutör yok") +
+      cip(blM >= K.potaBos[0][0] - EPS, "Pota korunuyor", "Pota boş") +
+      cip(top("rb") >= K.rb[0][0] - EPS, "Ribaund tamam", "Ribaund alan yok") +
+      cip(asT >= K.asAlt[0][0] - EPS, "Top paylaşımı iyi", "Top paylaşımı zayıf");
+    if (basUst(top("tk"), K.tk[0])) h += cip(false, "", "Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk[0].length);
+    if (basAsiri(kul, K.kul[0])) h += cip(false, "", "Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul[0].length);
+    if (os.length === 5 && basAsiri(pay, K.tekKisi[0])) h += cip(false, "", "Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi[0].length);
+    if (say((o) => o.uz && (o.u3 || 0) < K.boyali[0][0] - EPS) >= 3) h += cip(false, "", "Boyalı alan kalabalık");
     return h;
   }
   function ustCiz() {
