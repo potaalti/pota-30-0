@@ -347,17 +347,25 @@
   }
 
   // ---- AI ----
-  // Üç seviye (2026-11-19, kullanıcı isteğiyle yeniden):
-  //  Kolay: yalnız oyuncuya bakar (güç × mevki uyumu), en iyi 5 aday arasından rastgele; diziliş sabit, atlama yok.
-  //  Orta: beşin bütününe bakar (adayı beşe koyunca beşin gücü; boş yerler ortalama ilk beş oyuncusu), en iyi 2 arasından;
-  //        bütün dizilişleri dener; atlama hakkını yalnız gelen kadro çok kötüyse kullanır.
-  //  Zor: Orta gibi ama hep en iyisini alır ve atlama hakkını gelen kadro beklenenden belirgin kötüyse kullanır.
+  // Üç seviye (2026-11-19, kullanıcı isteğiyle yeniden; 2026-11-30 yeni kurallarla ölçülüp lig başına ayarlandı):
+  //  Kolay: yalnız oyuncuya bakar (güç × mevki uyumu), en iyi birkaç aday arasından rastgele; diziliş sabit, atlama yok.
+  //  Orta: beşin bütününe bakar (adayı beşe koyunca beşin gücü; boş yerler ortalama ilk beş oyuncusu).
+  //  Zor: hep en iyisini alır, bütün dizilişleri dener, atlama hakkını gelen kadro beklenenden belirgin kötüyse kullanır.
   // Atlama yalnız turun ilk seçimini yaparken (insanla aynı kural), oyun başına bir kez.
+  // Ölçüm (?denge-testi, YzTesti): AI'nın gerçekçi oyuncuya karşı 7 maçlık seriyi kazanma oranı; hedef Kolay ~%20-25,
+  // Orta ~%45-50, Zor ~%60. TBL'deki gerçekçi oyuncu daha iyi kurduğu için orada Kolay ve Orta biraz daha güçlü.
+  //  BSL: Kolay ~%23, Orta ~%41, Zor ~%62 · TBL: Kolay ~%21, Orta ~%42, Zor ~%57 (her biri 500-700 oyun)
   const YZ_SEVIYE = {
-    kolay: { havuz: 5, bes: false, diz: false, atla: null },
-    orta: { havuz: 2, bes: true, diz: true, atla: { klasik: 7, motor: 5 } },
-    zor: { havuz: 1, bes: true, diz: true, atla: { klasik: 2.5, motor: 1.2 } }
+    bsl: {
+      kolay: { havuz: 4, bes: false, diz: false, atla: null },
+      orta: { havuz: 2, bes: true, diz: true, atla: { klasik: 7, motor: 5 } },
+      zor: { havuz: 1, bes: true, diz: true, atla: { klasik: 2.5, motor: 1.2 } } },
+    tbl: {
+      kolay: { havuz: 3, bes: false, diz: false, atla: null },
+      orta: { havuz: 2, q: 0.5, bes: true, diz: true, atla: { klasik: 7, motor: 5 } }, // q: en iyisini alma olasılığı, yoksa en iyi 2'den
+      zor: { havuz: 1, bes: true, diz: true, atla: { klasik: 2.5, motor: 1.2 } } },
   };
+  function yzSeviye(ad) { const l = YZ_SEVIYE[S.veri.lig] || YZ_SEVIYE.bsl; return l[ad] || l.orta; }
   const ortOyuncuOnbellek = {};
   function ortalamaOyuncu() { // gerçek ilk beşlerin ortalama oyuncusu (boş yerleri doldurmak için)
     const lig = S.veri.lig;
@@ -418,7 +426,7 @@
     if (S.bitti || !S.takim) return;
     const sira = siradaki();
     if (sira === null || !S.taraflar[sira].yz) return;
-    const yz = S.taraflar[sira], seviye = YZ_SEVIYE[S.zorluk] || YZ_SEVIYE.orta;
+    const yz = S.taraflar[sira], seviye = yzSeviye(S.zorluk);
     const atla = yzAtlamaKarari(yz, seviye);
     if (atla) {
       yz.atlaHak--;
@@ -429,7 +437,7 @@
     let aday = yzAdaylar(yz, S.takim, seviye, true);
     if (!aday.length) aday = yzAdaylar(yz, S.takim, seviye, false); // Türk kuralı yüzünden seçemiyorsa kural dışı en iyisini alır
     if (!aday.length) { S.turdaSecen.push(sira); turSonu(); return; }
-    const sec = aday[Math.floor(Math.random() * Math.min(seviye.havuz, aday.length))];
+    const sec = seviye.q && Math.random() < seviye.q ? aday[0] : aday[Math.floor(Math.random() * Math.min(seviye.havuz, aday.length))];
     if (sec.diz !== yz.dizilis) { yz.dizilis = sec.diz; S.yzNot = " (" + DZ()[sec.diz].ad + " dizilişine geçti)"; }
     secimYap(sira, sec.o, sec.i);
   }
@@ -1456,7 +1464,7 @@
       (S.yzMod
         ? '<h3>vs AI</h3><div class="ipucu">Sen ve AI sırayla seçersiniz; her tur ilk seçen değişir. AI seçince onun beşi birkaç saniye sahada görünür. Beşler dolunca iki sezon oynanır, sonra 7 maçlık seri.</div>' +
           '<label>AI zorluğu</label><div class="secici" id="yzZorSec">' + ["kolay", "orta", "zor"].map((z) => '<button data-z="' + z + '" class="' + (S.zorluk === z ? "aktif" : "") + '">' + YZ_AD[z] + "</button>").join("") + "</div>" +
-          '<div class="ipucu">Kolay: yalnız oyuncunun gücüne bakar, en iyi 5 arasından rastgele seçer · Orta: beşin bütününe bakar (eksik rol, kullanım, uyum), bütün dizilişleri dener, kadro çok kötüyse atlar · Zor: hep en iyisini alır, dizilişi seçer, kadro beklenenden kötüyse başka takım/sezon ister.</div>'
+          '<div class="ipucu">Kolay: yalnız oyuncunun gücüne bakar, en iyi birkaç oyuncu arasından rastgele seçer · Orta: beşin bütününe bakar, kadro çok kötüyse atlar · Zor: hep en iyisini alır, dizilişi seçer, kadro beklenenden kötüyse başka takım/sezon ister.</div>'
         : '<h3>2 kişi · bu cihazda</h3><div class="ipucu">Aynı telefonda ya da bilgisayarda sırayla oynarsınız; her tur ilk seçen değişir. Sıra kimdeyse saha onun beşini gösterir, cihazı ona verin. Beşler dolunca iki sezon oynanır, sonra 7 maçlık seri.</div>' +
           '<label>Oyuncular</label><input id="ad1" maxlength="16" value="' + kac(S.taraflar[0].ad) + '" placeholder="1. oyuncu"><input id="ad2" maxlength="16" value="' + kac(S.taraflar[1].ad) + '" placeholder="2. oyuncu">') +
       '<label>Oyuncu havuzu</label><div class="secici" id="yzKaynakSec"><button data-k="cark" class="' + (S.kaynak === "cark" ? "aktif" : "") + '">Her tur çark</button><button data-k="sabit" class="' + (S.kaynak === "sabit" ? "aktif" : "") + '">Tek takım-sezon</button></div>' +
@@ -1900,6 +1908,55 @@
 
   // ---- denge testi (yalnız adres ?denge-testi içerirse): oyunun kendi hesabıyla toplu simülasyon, "yüksek VP" oyuncusu
   // (her turda en güçlü oyuncuyu en uygun boş yere koyar). Simülasyon ayarlarını oyunun koduyla doğrulamak için; oyunda görünmez.
+  // ---- AI testi (yalnız ?denge-testi): gerçekçi insan ile AI arasında vs AI oyunu, oyunun kendi seçim ve seri koduyla.
+  // İnsan: q olasılıkla bütün kurallara göre en iyi seçimi, yoksa en iyi 3'ten birini alır; kadronun en iyisi zayıfsa (gücü
+  // takımların en iyi oyuncularının %30 diliminin altında) ve turun ilk seçimiyse değiştirme hakkını kullanır. AI kendi seviyesiyle.
+  // Dönüş: AI'nın 7 maçlık seriyi kazanma yüzdesi, iki tarafın ortalama sezon galibiyeti.
+  if (/denge-testi/.test(location.search)) window.YzTesti = function (lig, n, seviyeAd, q, tohum) {
+    const eski = S;
+    const T = window.VERI[lig].takimlar, enler = T.map((t) => Math.max.apply(null, t.oyuncular.map((o) => o.g))).sort((a, b) => a - b), esik = enler[Math.floor(0.3 * enler.length)];
+    let aiSeri = 0, gI = 0, gA = 0;
+    try {
+      for (let k = 0; k < n; k++) {
+        S = Object.assign({}, eski, { veri: window.VERI[lig], sistem: lig === "tbl" ? "ao" : "bes", sim: "klasik", kaynak: "cark", cift: true, yzMod: true, iki: false, cevrim: null,
+          alinan: {}, cekilen: {}, minTrOzel: null, donem: DONEMLER[lig], tohum: "yt" + (tohum || 1) + "_" + k, zorluk: typeof seviyeAd === "object" ? "orta" : seviyeAd, turdaSecen: [], tur: 0, oyunNo: 0, takim: null, bitti: false });
+        S.rng = mulberry(hash(S.tohum));
+        S.taraflar = [yeniTaraf("İnsan", false, null, lig), yeniTaraf("AI", true, null, lig)];
+        const r = S.rng, seviye = typeof seviyeAd === "object" ? seviyeAd : yzSeviye(seviyeAd);
+        for (let tur = 0; tur < 5; tur++) {
+          S.takim = cek(); if (!S.takim) break;
+          S.turdaSecen = [];
+          const ilk = (S.tur + S.oyunNo) % 2 === 0 ? 0 : 1;
+          [ilk, 1 - ilk].forEach((x) => {
+            const taraf = S.taraflar[x];
+            if (bosSayisi(taraf) === 0) return;
+            if (S.turdaSecen.length === 0 && taraf.atlaHak > 0) { // turun ilk seçimi: değiştirme hakkı
+              let atla = null;
+              if (taraf.yz) atla = yzAtlamaKarari(taraf, seviye);
+              else if (Math.max.apply(null, S.takim.oyuncular.map((o) => o.g)) < esik) atla = r() < 0.5 ? "sezon" : "takim";
+              if (atla) {
+                const kl = S.takim.kulup, sz = S.takim.sezon, yeniT = atla === "sezon" ? cek((t) => t.kulup === kl) : cek((t) => t.sezon === sz && t.kulup !== kl);
+                if (yeniT) { taraf.atlaHak--; S.takim = yeniT; }
+              }
+            }
+            let aday = taraf.yz ? yzAdaylar(taraf, S.takim, seviye, true) : yzAdaylar(taraf, S.takim, { havuz: 1, bes: true, diz: false }, true);
+            if (!aday.length) aday = yzAdaylar(taraf, S.takim, taraf.yz ? seviye : { havuz: 1, bes: true, diz: false }, false);
+            if (!aday.length) { S.turdaSecen.push(x); return; }
+            const sec = taraf.yz ? (seviye.q && r() < seviye.q ? aday[0] : aday[Math.floor(r() * Math.min(seviye.havuz, aday.length))]) : (r() < q ? aday[0] : aday[Math.floor(r() * Math.min(3, aday.length))]);
+            if (sec.diz !== taraf.dizilis) taraf.dizilis = sec.diz;
+            taraf.bes[sec.i] = { o: sec.o, t: { id: S.takim.id, kulup: S.takim.kulup, ad: S.takim.ad, sezon: S.takim.sezon, logo: S.takim.logo } };
+            S.alinan[alinanAnahtar(S.takim, sec.o)] = x; S.turdaSecen.push(x);
+          });
+          S.tur++;
+        }
+        if (!S.taraflar.every((t) => t.bes.every(Boolean))) continue;
+        const h = S.taraflar.map((t) => hesapK(t)), sr = seriK(h[0], h[1]);
+        if (sr.b > sr.a) aiSeri++;
+        gI += simuleK(S.taraflar[0], h[0]).filter((m) => m.g).length; gA += simuleK(S.taraflar[1], h[1]).filter((m) => m.g).length;
+      }
+    } finally { S = eski; }
+    return { aiSeri: 100 * aiSeri / n, insanG: gI / n, aiG: gA / n };
+  };
   if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum) {
     const eski = { veri: S.veri, sistem: S.sistem, taraflar: S.taraflar, tohum: S.tohum, sim: S.sim, kaynak: S.kaynak };
     S.veri = window.VERI[lig]; S.sistem = lig === "tbl" ? "ao" : "bes"; S.sim = "klasik"; S.kaynak = "serbest";
