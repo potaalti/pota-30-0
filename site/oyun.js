@@ -1692,7 +1692,31 @@
   }
 
   // iki telefon farklı sürümdeyse seri ve sezonlar farklı hesaplanır: kalıcı uyarı ve yenile düğmesi
+  // 2026-12-02 (kullanıcı: iki telefonda play-off farklı çıktı; telefonun biri eski sürümle açık kalmıştı): eski sürümdeki
+  // telefon kendini yeniler. Oda hamlelerden yeniden kurulur, oyunda bir şey kaybolmaz. Her yeni sürüm için bir kez denenir
+  // (sunucu hâlâ eski dosyayı verirse döngüye girmesin; o zaman uyarı kalır).
+  function surumYenile(yeni) {
+    if (!/^\d{8}[a-z]*$/.test(SURUM) || !/^\d{8}[a-z]*$/.test(yeni || "") || yeni <= SURUM) return false;
+    try { if (sessionStorage.getItem("p300yenile") === yeni) return false; sessionStorage.setItem("p300yenile", yeni); } catch (e) { return false; }
+    location.reload(); return true;
+  }
+  // Arka plandan öne gelince (en çok dakikada bir) yeni sürüm var mı bakılır. Odadaysa ya da ekranda oyun yoksa hemen yenilenir;
+  // tek başına oyunun ortasında ya da sonuç ekranındaysa yenileme seçimleri sileceği için yalnız uyarı çıkar.
+  let surumBakis = 0;
+  async function surumYokla() {
+    if (document.visibilityState !== "visible" || Date.now() - surumBakis < 60000 || !/^\d{8}[a-z]*$/.test(SURUM)) return;
+    surumBakis = Date.now();
+    let yeni = null;
+    try { const m = (await (await fetch("./?surum=" + Date.now(), { cache: "no-store" })).text()).match(/oyun\.js\?v=([0-9a-z]+)/); yeni = m && m[1]; } catch (e) { return; } // çevrimdışı
+    if (!yeni || yeni <= SURUM) return;
+    const bos = S.taraflar.every((t) => t.bes.every((p) => !p));
+    if ((S.cevrim || bos) && surumYenile(yeni)) return;
+    if (!$("surumUyari")) { const e = document.createElement("div"); e.id = "surumUyari"; e.className = "surum-uyari"; document.body.appendChild(e); }
+    $("surumUyari").innerHTML = '<span>Yeni sürüm var</span><button onclick="location.reload()">Yenile</button>';
+  }
+  document.addEventListener("visibilitychange", surumYokla);
   function surumDenetle(rakip, odaAyar) {
+    if (rakip && rakip.surum > SURUM ? surumYenile(rakip.surum) : !rakip && odaAyar && odaAyar.surum > SURUM && surumYenile(odaAyar.surum)) return;
     let mesaj = "";
     if (rakip && rakip.surum !== SURUM) {
       mesaj = !rakip.surum || rakip.surum < SURUM
