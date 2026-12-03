@@ -47,7 +47,9 @@
   //   dik: eğrinin ölçeği bu kata bölünür. po: [eğim, orta]: play-off'ta kurulan beşe normal sezon kaydına göre güç,
   //   eğim × (galibiyet oranı − orta). 2026-11-30 kullanıcı: "takım ne kadar başarılı giriyorsa o kadar çok destek olsun";
   //   eğim 40: BSL'de her galibiyet +1,33, TBL'de +1,25. Orta, toplam şampiyonluğu ~%20'de tutar (scratchpad po_ince.py):
-  //   BSL 27-29 galibiyetle girenin şampiyonluğu %66 → %79, 18-20'yle %6 → %3; TBL 28-31 %58 → %73, 19-21 %7 → %3.
+  //   BSL 27-29 galibiyetle girenin şampiyonluğu %66 → %79, 18-20'yle %6 → %3; TBL 28-31 %58 → %71.
+  //   Üçüncü değer varsa ortanın altındaki eğim (2026-12-03 kullanıcı, "TBL bir tık zor oldu deniyor"): TBL'de eksi yarıya
+  //   indi; 19-21 galibiyetle girenin şampiyonluğu %7 (destek yokken) → %5, 22-24'le %17 → %16; toplam ~%22 (po_tbl2.py).
   //   Ölçüm (gerçekçi oyuncu): BSL 20,7 galibiyet / şampiyonluk %19,9 / 30-0 %0,30; TBL 23,3 / %20,2 / 32-0 %0,30.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
@@ -66,7 +68,7 @@
       as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[11.5, 10, 9], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
       kul: [[73, 76.5, 79.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
       omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
-      dik: 1.08, po: [40, 0.79] },
+      dik: 1.08, po: [40, 0.79, 20] },
   };
   const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
@@ -971,7 +973,7 @@
       x.at = (x.t.net || 0) * N; x.ye = 0;
     });
     // play-off: normal sezonla aynı eğri; kurulan beşe normal sezon kaydına göre güç (kullanıcı: başarılı giren daha şanslı, şampiyonluk ~%20)
-    const po = kural().po; biz.forEach((b) => { b.R += po[0] * (b.g / N - po[1]); });
+    const po = kural().po; biz.forEach((b) => { const f = b.g / N - po[1]; b.R += (f < 0 && po[2] !== undefined ? po[2] : po[0]) * f; });
     return { tablo: tablo, maclar: maclar, po: playoff(tablo, rng), takimlar: biz, sezon: "tarihî", cikan: [], aradaki: aradaki, tarihi: true };
   }
   function seri(a, b) { return klasik() ? seriK(a, b) : seriM(a, b); }
