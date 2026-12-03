@@ -346,6 +346,21 @@
     secimYap(a, S.secili, i);
   }
 
+  // Yer değiştirme (2026-12-04, kullanıcı: "kısa 5 yapınca değişen oyuncu hep aynı; 2/3 oynayanı basılı tutup yerini
+  // değiştirebileyim"): sahadaki oyuncuya basılı tutulur, sonra yeni yerine dokunulur; doluysa ikisi yer değiştirir.
+  // Sezon oynanana kadar; odada beşler dolunca sezon kendiliğinden oynandığı için o ana kadar (hamle olarak iki telefona gider).
+  function duzenlenebilir(g) {
+    const t = S.taraflar[g];
+    return !!t && !S.bitti && !t.yz && !S.tut && (!S.cevrim || (g === S.cevrim.ben && !hepsiDolu()));
+  }
+  function yerDegistir(g, i, j) {
+    const b = S.taraflar[g].bes, x = b[i]; b[i] = b[j]; b[j] = x;
+    if (S.son && S.son.taraf === g) S.son.i = S.son.i === i ? j : S.son.i === j ? i : S.son.i;
+  }
+  function yerDegisGonder(g, i, j) {
+    if (S.cevrim) { hamleGonder({ tip: "yer", kim: g, a: i, b: j }); sahaCiz(); return; }
+    yerDegistir(g, i, j); ciz();
+  }
   function secimYap(tarafNo, o, i) {
     const taraf = S.taraflar[tarafNo], t = S.takim;
     taraf.bes[i] = { o: o, t: { id: t.id, kulup: t.kulup, ad: t.ad, sezon: t.sezon, logo: t.logo } };
@@ -1304,6 +1319,8 @@
     const sira = siradaki();
     const izlenen = S.cevrim && S.rakipBakiyor && g !== S.cevrim.ben && sira === g && S.takim && !S.tut
       ? S.takim.oyuncular.filter((x) => x.k === S.rakipBakiyor)[0] || null : null;
+    if (S.tasi && (S.tasi.g !== g || !duzenlenebilir(g) || !taraf.bes[S.tasi.i])) S.tasi = null;
+    const tasi = S.tasi ? S.tasi.i : null, tasinan = tasi !== null ? taraf.bes[tasi] : null, tasinir = duzenlenebilir(g);
     $("sahaBaslik").innerHTML = S.cift
       ? kac(taraf.ad === "Sen" ? "Senin beşin" : taraf.ad + (taraf.yz ? " · beşi" : " · beşi")) + "<span>" +
         (S.bitti ? "" : S.tut && taraf.yz ? "seçimini yaptı" : sira === g && S.takim && !S.cevriliyor ? (taraf.yz ? "düşünüyor…" : "sıra burada") : "") + "</span>"
@@ -1313,18 +1330,28 @@
     $("pullar").innerHTML = taraf.bes.map((p, i) => {
       const yer = yerler[i], k = KONUM[i], stil = ' style="left:' + k[0] + "%;top:" + k[1] + '%"';
       if (!p) {
-        const aday = S.secili && yerlesebilir ? S.secili : izlenen, hedef = !!aday, c = hedef ? uyumCarpan(aday, yer) : 1;
+        const aday = tasinan ? tasinan.o : S.secili && yerlesebilir ? S.secili : izlenen, hedef = !!aday, c = hedef ? uyumCarpan(aday, yer) : 1;
         return '<button class="pul' + (hedef ? " hedef" + (c < 1 ? " komsu" : "") : "") + '" data-i="' + i + '"' + stil + ' title="' + yerAdi(yer) +
           (hedef && c < 1 ? " · " + uyumSoz(c) + " ×" + c : "") + '">' +
           '<span class="daire">' + yerKisa(yer) + '</span><span class="etiket">' + (hedef && c < 1 ? "×" + c : yerAdi(yer)) + "</span></button>";
       }
       const c = uyumCarpan(p.o, yer), son = S.son && S.son.taraf === g && S.son.i === i && !S.bitti;
-      return '<div class="pul dolu' + (c < 1 ? " disi" : "") + (son ? " son" : "") + '"' + stil + ' title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon + " · " + mevkiYaz(p.o) + (c < 1 ? " → " + yerAdi(yer) + " ×" + c : "")) + '">' +
+      const hc = tasinan && i !== tasi ? uyumCarpan(tasinan.o, yer) : 1; // taşınan oyuncu buraya geçerse
+      return '<div class="pul dolu' + (c < 1 ? " disi" : "") + (son ? " son" : "") + (tasinir ? " tasinir" : "") + (i === tasi ? " tasiniyor" : tasinan ? " hedef" + (hc < 1 ? " komsu" : "") : "") +
+        '" data-i="' + i + '"' + stil + ' title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon + " · " + mevkiYaz(p.o) + (c < 1 ? " → " + yerAdi(yer) + " ×" + c : "")) + '">' +
         '<span class="daire">' + logo(p.t.logo, p.t.ad) + '<span class="no">' + yerKisa(yer) + "</span>" + (p.o.tr ? '<span class="tr">TR</span>' : "") + "</span>" +
         '<span class="etiket iki">' + adEtiketi(p.o.ad) + "</span></div>";
     }).join("");
-    Array.prototype.forEach.call($("pullar").querySelectorAll("button.pul"), (b) => {
+    Array.prototype.forEach.call($("pullar").querySelectorAll(".pul"), (b) => {
       b.onclick = () => {
+        if (S.tasi) { // basılı tutulan oyuncu: dokunulan yere geçer (doluysa ikisi yer değiştirir); kendisine dokunmak vazgeçer
+          const k = S.tasi.i, i = +b.dataset.i;
+          if (k === i && Date.now() - S.tasi.t < 700) return; // basılı tutmanın kendi tıklaması
+          S.tasi = null;
+          if (k !== i) yerDegisGonder(g, k, i); else sahaCiz();
+          return;
+        }
+        if (b.tagName !== "BUTTON") return;
         if (S.secili && aktif() !== null) { if (aktif() !== S.gorunen) { tutmayiBitir(); gorunenYap(aktif()); ciz(); return; } yerlestir(+b.dataset.i); }
         else if (aktif() !== null) { toast("Önce kadrodan bir oyuncu seç"); panelAc(); }
       };
@@ -1432,7 +1459,8 @@
       const dolu = hepsiDolu();
       k.innerHTML = dolu
         ? '<div class="bos"><div class="buyuk">' + (S.cift ? "Beşler hazır" : "Beşin hazır") + "</div>" + (S.bitti ? "Sezon oynandı." : "") +
-          (S.bitti ? "" : '<button class="ana-btn turuncu" id="oynaSag" style="margin-top:16px">Sezonu oyna ▶</button>') + "</div>"
+          (S.bitti ? "" : '<button class="ana-btn turuncu" id="oynaSag" style="margin-top:16px">Sezonu oyna ▶</button>') +
+          (duzenlenebilir(S.gorunen) ? '<div class="ipucu">Yer değiştirmek için oyuncuya basılı tut</div>' : "") + "</div>"
         : '<div class="bos"><div class="buyuk">' + S.veri.mac + "-0</div>“Çevir”e bas: rastgele bir kulüp ve sezon çıksın, kadrosundan bir oyuncu seç." +
           '<div class="ipucu">' + S.veri.takimlar.length + " takım-sezon, " + S.veri.takimlar.reduce((a, t) => a + t.oyuncular.length, 0) + " oyuncu-sezon</div></div>";
       if ($("oynaSag")) $("oynaSag").onclick = () => sezonuOyna(false);
@@ -1483,7 +1511,8 @@
     Array.prototype.forEach.call(document.querySelectorAll("#seciliSerit [data-birak]"), (b) => { b.onclick = secimiBirak; });
     $("kadroIpucu").innerHTML = sira !== null && S.taraflar[sira].yz ? "<b>AI düşünüyor…</b>"
       : S.secili ? "<b>" + kac(S.secili.ad) + "</b> (" + mevkiUzun(S.secili) + ") seçildi: sahada parlayan bir yere dokun."
-      : (S.iki && a !== null ? "<b>Sıra: " + kac(S.taraflar[a].ad) + ".</b> " : "") + "Bir oyuncuya dokun, sonra sahada bir yer seç." + (a !== null && trZorunlu(S.taraflar[a]) ? " Kalan yerler Türk oyuncu olmalı." : "");
+      : (S.iki && a !== null ? "<b>Sıra: " + kac(S.taraflar[a].ad) + ".</b> " : "") + "Bir oyuncuya dokun, sonra sahada bir yer seç." + (a !== null && trZorunlu(S.taraflar[a]) ? " Kalan yerler Türk oyuncu olmalı." : "") +
+        (duzenlenebilir(S.gorunen) && S.taraflar[S.gorunen].bes.some(Boolean) ? " Yerini değiştirmek için sahadaki oyuncuya basılı tut." : "");
     Array.prototype.forEach.call($("liste").querySelectorAll(".oy"), (r) => {
       r.onclick = () => {
         const ak = aktif();
@@ -1491,7 +1520,7 @@
         const o = t.oyuncular.filter((x) => String(x.k) === r.dataset.k)[0], neden = secilebilir(S.taraflar[ak], o);
         if (neden) { toast(neden); return; }
         S.secili = S.secili && S.secili.k === o.k ? null : o;
-        S.panelElle = null;
+        S.panelElle = null; S.tasi = null;
         tutmayiBitir(); gorunenYap(ak);
         bakiyorGonder(S.secili ? S.secili.k : null);
         ustCiz(); sahaCiz(); listeCiz(); panelDurum();
@@ -1811,6 +1840,9 @@
       if (siradaki() === null) { S.tur++; S.turdaSecen = []; if (S.kaynak !== "sabit") S.takim = null; }
     } else if (h.tip === "diz") {
       if (DZ()[h.d] && S.taraflar[h.kim]) S.taraflar[h.kim].dizilis = h.d;
+    } else if (h.tip === "yer") { // beşler dolduysa sezon oynanmıştır: iki telefonda da yok sayılır
+      const t = S.taraflar[h.kim], a = +h.a, b = +h.b;
+      if (t && !hepsiDolu() && a >= 0 && a < 5 && b >= 0 && b < 5 && a !== b && t.bes[a]) yerDegistir(h.kim, a, b);
     } else if (h.tip === "yeni") { // rövanş: aynı odada yeni oyun (yalnız bitmiş oyundan sonra; çift basış tek sayılır)
       if (!hepsiDolu()) return;
       oyunSifirla();
@@ -1900,6 +1932,24 @@
     if (S.cevrim) { if (S.gorunen === S.cevrim.ben) hamleGonder({ tip: "diz", kim: S.cevrim.ben, d: b.dataset.diz }); return; }
     taraf.dizilis = b.dataset.diz; yaz((S.gorunen === 0 ? "dizilis_" : "dizilis2_") + ayar.lig, b.dataset.diz); ustCiz(); sahaCiz();
   });
+  (() => { // sahadaki oyuncuya basılı tutma (~0,45 sn): taşıma başlar
+    const kap = $("pullar"); let z = null, xy = null;
+    const iptal = () => { clearTimeout(z); z = null; };
+    kap.addEventListener("pointerdown", (e) => {
+      const p = e.target.closest(".pul.tasinir"); if (!p || S.secili) return;
+      xy = [e.clientX, e.clientY]; iptal();
+      z = setTimeout(() => {
+        z = null; const g = S.gorunen;
+        if (!duzenlenebilir(g) || S.secili || !S.taraflar[g].bes[+p.dataset.i]) return;
+        S.tasi = { g: g, i: +p.dataset.i, t: Date.now() };
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* yok */ }
+        sahaCiz(); toast("Yeni yerine dokun");
+      }, 450);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ad) => kap.addEventListener(ad, iptal));
+    kap.addEventListener("pointermove", (e) => { if (z && xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 10) iptal(); });
+    kap.addEventListener("contextmenu", (e) => { if (e.target.closest(".pul.dolu")) e.preventDefault(); });
+  })();
   $("yzBes").onclick = () => { if (!S.cift) return; tutmayiBitir(); gorunenYap(1 - S.gorunen); ustCiz(); sahaCiz(); panelDurum(); };
   // Telefonda kadro paneli: tutamağa dokun → aç / indir; tutamaktan sürükle → büyüt / küçült (2026-11-19, kullanıcı)
   let surukY = null, surukH = 0, suruklendi = false;
