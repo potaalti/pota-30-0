@@ -149,7 +149,7 @@
   // taraflar[0] her zaman ilk oyuncu (tek başına "Sen"); iki taraflı modlarda taraflar[1] AI ya da ikinci oyuncu.
   // gorunen: sahada beşi gösterilen taraf; AI seçince birkaç saniye onunki, iki kişide sırası gelenin.
   let S;
-  function yeniTaraf(ad, yz, dizilis, lig) { return { ad: ad, yz: yz, bes: [null, null, null, null, null], dizilis: dzGecerli(lig || ayar.lig, dizilis), atla: { takim: 1, sezon: 1 }, atlaHak: 1 }; }
+  function yeniTaraf(ad, yz, dizilis, lig) { return { ad: ad, yz: yz, bes: [null, null, null, null, null], dizilis: dzGecerli(lig || ayar.lig, dizilis), atla: { takim: 1, sezon: 1 }, atlaHak: 1, hazir: false }; }
 
   function yeniOyun() {
     const veri = window.VERI[ayar.lig];
@@ -348,10 +348,10 @@
 
   // Yer değiştirme (2026-12-04, kullanıcı: "kısa 5 yapınca değişen oyuncu hep aynı; 2/3 oynayanı basılı tutup yerini
   // değiştirebileyim"): sahadaki oyuncuya basılı tutulur, sonra yeni yerine dokunulur; doluysa ikisi yer değiştirir.
-  // Sezon oynanana kadar; odada beşler dolunca sezon kendiliğinden oynandığı için o ana kadar (hamle olarak iki telefona gider).
+  // Sezon oynanana kadar; odada "Hazır"a basana kadar (hamle olarak iki telefona gider).
   function duzenlenebilir(g) {
     const t = S.taraflar[g];
-    return !!t && !S.bitti && !t.yz && !S.tut && (!S.cevrim || (g === S.cevrim.ben && !hepsiDolu()));
+    return !!t && !S.bitti && !t.yz && !S.tut && (!S.cevrim || (g === S.cevrim.ben && !t.hazir));
   }
   function yerDegistir(g, i, j) {
     const b = S.taraflar[g].bes, x = b[i]; b[i] = b[j]; b[j] = x;
@@ -1088,6 +1088,20 @@
   }
 
   // ---- sonuç ----
+  // Odada "Sezonu oyna" yerine "Hazır" (2026-12-04 kullanıcı): iki taraf da basınca sezon oynanır; basana kadar yer değiştirilebilir
+  function oynaBas() {
+    if (!S.cevrim) { sezonuOyna(false); return; }
+    const ben = S.taraflar[S.cevrim.ben];
+    if (!hepsiDolu() || S.bitti || ben.hazir) return;
+    ["oyna", "oynaSag"].forEach((id) => { if ($(id)) $(id).disabled = true; }); // cevap gelene kadar çift basış olmasın
+    hamleGonder({ tip: "hazir", kim: S.cevrim.ben });
+  }
+  function oynaDugmesi(b) {
+    if (!b) return;
+    const ben = S.cevrim ? S.taraflar[S.cevrim.ben] : null;
+    b.textContent = !ben ? "Sezonu oyna ▶" : ben.hazir ? S.taraflar[1 - S.cevrim.ben].ad + " bekleniyor…" : "Hazır ✓";
+    b.disabled = !!(ben && ben.hazir);
+  }
   function sezonuOyna(hemen) {
     if (!S.taraflar.every((t) => t.bes.every((p) => p && p.o))) return; // beşler dolmadan oynanmaz
     tutmayiBitir();
@@ -1402,7 +1416,8 @@
       (S.secili ? '<span class="cip sira">Seçili: ' + kac(soyad(S.secili.ad)) + " → sahada bir yere dokun</span>" + '<button class="cip birak" data-birak="1">✕ Vazgeç</button>' : "") +
       (S.cevrim && S.rakipBakiyor && sira === 1 - S.cevrim.ben && S.takim && S.takim.oyuncular.some((x) => x.k === S.rakipBakiyor)
         ? '<span class="cip eksik">' + kac(S.taraflar[1 - S.cevrim.ben].ad) + " bakıyor: " + kac(soyad(S.takim.oyuncular.filter((x) => x.k === S.rakipBakiyor)[0].ad)) + "</span>" : "") +
-      (S.cevrim && (S.odaSkor[0] + S.odaSkor[1]) > 0 ? '<span class="cip">Oda: ' + S.odaSkor[0] + "-" + S.odaSkor[1] + "</span>" : "");
+      (S.cevrim && (S.odaSkor[0] + S.odaSkor[1]) > 0 ? '<span class="cip">Oda: ' + S.odaSkor[0] + "-" + S.odaSkor[1] + "</span>" : "") +
+      (S.cevrim && !S.bitti && hepsiDolu() && S.taraflar[1 - S.cevrim.ben].hazir ? '<span class="cip tamam">' + kac(S.taraflar[1 - S.cevrim.ben].ad) + " hazır</span>" : "");
     Array.prototype.forEach.call(document.querySelectorAll("[data-birak]"), (b) => { b.onclick = secimiBirak; });
     dizCiz(taraf);
     const dolu = hepsiDolu(), sabit = S.cift && S.kaynak === "sabit";
@@ -1413,6 +1428,7 @@
     if (!cevirenBen) $("cevir").disabled = true;
     $("cevir").classList.toggle("gizli", dolu || S.bitti || sabit || (S.cift && !S.basladi));
     $("oyna").classList.toggle("gizli", !dolu || S.bitti);
+    oynaDugmesi($("oyna"));
     $("atlaTakim").disabled = !atlamaSerbest("takim");
     $("atlaSezon").disabled = !atlamaSerbest("sezon");
     const hakSahibi = S.cift ? S.taraflar[aktif() !== null ? aktif() : (S.cevrim ? S.cevrim.ben : g)] : null;
@@ -1465,7 +1481,7 @@
           (duzenlenebilir(S.gorunen) ? '<div class="ipucu">Yer değiştirmek için oyuncuya basılı tut</div>' : "") + "</div>"
         : '<div class="bos"><div class="buyuk">' + S.veri.mac + "-0</div>“Çevir”e bas: rastgele bir kulüp ve sezon çıksın, kadrosundan bir oyuncu seç." +
           '<div class="ipucu">' + S.veri.takimlar.length + " takım-sezon, " + S.veri.takimlar.reduce((a, t) => a + t.oyuncular.length, 0) + " oyuncu-sezon</div></div>";
-      if ($("oynaSag")) $("oynaSag").onclick = () => sezonuOyna(false);
+      if ($("oynaSag")) { $("oynaSag").onclick = oynaBas; oynaDugmesi($("oynaSag")); }
       return;
     }
     const t = S.takim;
@@ -1684,7 +1700,7 @@
     S.kulup = kulupGecerli(ayar.lig, +oda.ayar.kulup || 0, S.donem); // eski odalarda yok: bütün kulüpler
     donemCiz(); kulupCiz(); kuralYaz();
     S.cevrim = { kod: kod, ben: ben, uid: b.uid, islenen: {}, kuyruk: [], kapat: null, toplu: true, yeniIstek: null, tohumKok: oda.ayar.tohum };
-    S.oyunNo = 0; S.odaSkor = [0, 0]; S.rakipBakiyor = null;
+    S.oyunNo = 0; S.odaSkor = [0, 0]; S.skorlu = false; S.rakipBakiyor = null;
     S.gorunen = ben;
     if (S.kaynak === "sabit") {
       const t = S.veri.takimlar.filter((x) => x.id === oda.ayar.sabit)[0];
@@ -1786,8 +1802,8 @@
     takildiMi();
     gorunumGuncelle();
     ciz();
-    // beşler dolunca iki telefonda da sezon kendiliğinden oynanır (sonuç ortak tohumdan, iki tarafta aynı)
-    if (S.cevrim && S.basladi && hepsiDolu() && !S.bitti) sezonuOyna(S.cevrim.toplu);
+    // beşler dolup iki taraf da "Hazır" deyince iki telefonda da sezon oynanır (sonuç ortak tohumdan, iki tarafta aynı)
+    if (S.cevrim && S.basladi && hepsiDolu() && S.taraflar.every((t) => t.hazir) && !S.bitti) sezonuOyna(S.cevrim.toplu);
   }
   // sıra bendeyse ve kadroda bana uygun oyuncu yoksa: tek kadroda Türk kuralı gevşer, çarkta yeni kadro çekilir
   function takildiMi() {
@@ -1831,31 +1847,40 @@
         S.secili = null; S.tut = true; gorunenYap(h.kim); clearTimeout(S.tutZ);
         S.tutZ = setTimeout(() => { S.tut = false; gorunumGuncelle(); ciz(); }, AI_GOSTER_MS);
       }
-      if (hepsiDolu()) { // oyun bitti: oda skoruna işle (ortak tohumdan, iki tarafta aynı)
-        S.takim = null;
-        if (ligModu()) {
-          const hs = S.taraflar.map((t) => hesap(t)), lg = ligSezonu(hs);
-          S.odaSkor[ligKazanani(S.taraflar.map((t, j) => ({ lig: ligDurumu(lg.takimlar[j], lg.tablo), g: lg.maclar[j].filter((x) => x.g).length })))]++;
-        } else { const sr = seri(hesap(S.taraflar[0]), hesap(S.taraflar[1])); S.odaSkor[sr.a > sr.b ? 0 : 1]++; }
-        return;
-      }
+      if (hepsiDolu()) { S.takim = null; return; } // beşler doldu: iki taraf da "Hazır" deyince sezon oynanır, oda skoruna işlenir
       if (siradaki() === null) { S.tur++; S.turdaSecen = []; if (S.kaynak !== "sabit") S.takim = null; }
     } else if (h.tip === "diz") {
       if (DZ()[h.d] && S.taraflar[h.kim]) S.taraflar[h.kim].dizilis = h.d;
-    } else if (h.tip === "yer") { // beşler dolduysa sezon oynanmıştır: iki telefonda da yok sayılır
+    } else if (h.tip === "yer") { // "Hazır" dedikten sonra iki telefonda da yok sayılır
       const t = S.taraflar[h.kim], a = +h.a, b = +h.b;
-      if (t && !hepsiDolu() && a >= 0 && a < 5 && b >= 0 && b < 5 && a !== b && t.bes[a]) yerDegistir(h.kim, a, b);
+      if (t && !t.hazir && a >= 0 && a < 5 && b >= 0 && b < 5 && a !== b && t.bes[a]) yerDegistir(h.kim, a, b);
+    } else if (h.tip === "hazir") { // 2026-12-04 kullanıcı: beşler dolunca sezon hemen oynanmasın, son yerleşim düzeltilebilsin
+      const t = S.taraflar[h.kim];
+      if (!t || t.hazir || !hepsiDolu()) return;
+      t.hazir = true;
+      if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(t.ad + " hazır");
+      if (S.taraflar.every((x) => x.hazir)) odaSkorla();
     } else if (h.tip === "yeni") { // rövanş: aynı odada yeni oyun (yalnız bitmiş oyundan sonra; çift basış tek sayılır)
       if (!hepsiDolu()) return;
+      odaSkorla(); // "Hazır"dan önceki odalarda sezon beşler dolunca oynanırdı: skor burada işlenir (yeni odada zaten işlenmiştir)
       oyunSifirla();
       if (!S.cevrim.toplu) toast("Rövanş başladı: oyun " + (S.oyunNo + 1));
     }
   }
+  // oyun bitti: oda skoruna işle (ortak tohumdan, iki tarafta aynı; "Hazır"dan sonra yerler değişmez)
+  function odaSkorla() {
+    if (S.skorlu) return;
+    S.skorlu = true;
+    if (ligModu()) {
+      const hs = S.taraflar.map((t) => hesap(t)), lg = ligSezonu(hs);
+      S.odaSkor[ligKazanani(S.taraflar.map((t, j) => ({ lig: ligDurumu(lg.takimlar[j], lg.tablo), g: lg.maclar[j].filter((x) => x.g).length })))]++;
+    } else { const sr = seri(hesap(S.taraflar[0]), hesap(S.taraflar[1])); S.odaSkor[sr.a > sr.b ? 0 : 1]++; }
+  }
   function oyunSifirla() {
     tutmayiBitir();
-    S.oyunNo++;
+    S.oyunNo++; S.skorlu = false;
     S.tohum = S.cevrim.tohumKok + ":" + S.oyunNo;
-    S.taraflar.forEach((t) => { t.bes = [null, null, null, null, null]; t.atlaHak = 1; });
+    S.taraflar.forEach((t) => { t.bes = [null, null, null, null, null]; t.atlaHak = 1; t.hazir = false; });
     S.alinan = {}; S.cekilen = {}; S.tur = 0; S.turdaSecen = []; S.son = null; S.secili = null; S.bitti = false;
     S.minTrOzel = null; S.takim = null; S.bosCevir = 0; S.cevrim.yeniIstek = null;
     if (S.kaynak === "sabit" && S.sabit) {
@@ -2044,7 +2069,7 @@
     } catch (e) { /* yok */ }
   }
   acilisSay();
-  $("oyna").onclick = () => sezonuOyna(false);
+  $("oyna").onclick = oynaBas;
   // ---- uygulama (PWA): kendi servis çalışanı (kapsam yalnız bu klasör) ve yükle düğmesi ----
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
   const kurulu = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
