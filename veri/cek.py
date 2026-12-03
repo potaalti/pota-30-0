@@ -11,7 +11,8 @@ HAM.mkdir(parents=True, exist_ok=True)
 API = "https://www.tbf.org.tr/api"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
 BEKLE = 0.3
-SEZONLAR = {"bsl": [f"{y}-{y+1}" for y in range(2001, 2027)], "tbl": [f"{y}-{y+1}" for y in range(2015, 2027)]}
+# BSL 2000-01 2026-12-04'te eklendi (TBF'de tam istatistik var; önce 2001-02'den başlıyordu)
+SEZONLAR = {"bsl": [f"{y}-{y+1}" for y in range(2000, 2027)], "tbl": [f"{y}-{y+1}" for y in range(2015, 2027)]}
 GUNCEL = "2026-2027"  # devam eden sezon (2026-11-20 kullanıcı: oyuna katıldı, haftalık güncellenir)
 
 

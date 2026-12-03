@@ -538,6 +538,45 @@ def geri_test(cikti, esik=None):
     return sonuc
 
 
+def hr_doldur(cikti):
+    """Hücum ribaundu eksik sezonlar (2026-12-04, kullanıcıyla): TBF, BSL 2008-09'da hiç, 2009-10'da neredeyse hiç, 2010-11'de
+    üçte ikisi kadar tutmuş (hücum / toplam ribaund oranı öbür sezonlarda 0,27-0,32; bunlarda 0 · 0,01 · 0,21). Oranı sezonların
+    ortancasından 5 MAD'den fazla düşük sezonlarda her oyuncunun hücum ribaundu, toplam ribaundu × kendi oranı olarak yazılır.
+    Kendi oranı: tam tutulmuş sezonlarındaki (iki ligde) hücum / toplam ribaund; ribaundu az olanınki en uzun mevkisinin
+    oranına çekilir (50 ribaundluk önsel). İkinci şans kuralı ve gerçek takımların gücü bu sezonlarda da çalışsın diye."""
+    import statistics
+    eksik = set()
+    for lig, takimlar in cikti.items():
+        top = {}
+        for t in takimlar:
+            x = top.setdefault(t["sezon"], [0.0, 0.0])
+            for o in t["oyuncular"]:
+                x[0] += o["hr"] * o["mac"]; x[1] += o["rb"] * o["mac"]
+        oran = {s_: (a / b if b else 0.0) for s_, (a, b) in top.items()}
+        med = statistics.median(oran.values()); mad = max(0.005, statistics.median(abs(v - med) for v in oran.values()))
+        eksik |= {(lig, s_) for s_, v in oran.items() if v < med - 5 * mad}
+    kisi, mevki_ = {}, {}
+    for lig, takimlar in cikti.items():
+        for t in takimlar:
+            if (lig, t["sezon"]) in eksik:
+                continue
+            for o in t["oyuncular"]:
+                for d, a in ((kisi, o["k"]), (mevki_, max(o["p"]))):
+                    x = d.setdefault(a, [0.0, 0.0]); x[0] += o["hr"] * o["mac"]; x[1] += o["rb"] * o["mac"]
+    m_oran = {a: h / r for a, (h, r) in mevki_.items() if r}
+    hepsi = sum(h for h, _ in mevki_.values()) / max(1e-9, sum(r for _, r in mevki_.values()))
+    n = 0
+    for lig, takimlar in cikti.items():
+        for t in takimlar:
+            if (lig, t["sezon"]) not in eksik:
+                continue
+            for o in t["oyuncular"]:
+                h, r = kisi.get(o["k"], (0.0, 0.0))
+                oran = (h + 50 * m_oran.get(max(o["p"]), hepsi)) / (r + 50)
+                o["hr"] = round(o["rb"] * oran, 1); n += 1
+    print("Hücum ribaundu dolduruldu:", ", ".join(f"{l} {s_}" for l, s_ in sorted(eksik)) or "yok", f"({n} oyuncu-sezon)", flush=True)
+
+
 def main():
     profiller = {}
     wd_dizin = wikidata_dizini()
@@ -684,6 +723,7 @@ def main():
         for t in takimlar_:
             for o in t["oyuncular"]:
                 o["uz"] = 1 if max(o["p"]) >= 4 else 0
+    hr_doldur(cikti)
     logo_duzelt(cikti)
     geri_test(cikti, esik)
 
@@ -726,7 +766,7 @@ def main():
     for takimlar in cikti.values():  # yalnız ara hesap için gereken alanlar dosyaya yazılmaz
         for t in takimlar:
             for o in t["oyuncular"]:
-                for k in ("fga", "fta", "verim", "mk"):
+                for k in ("fga", "fta", "verim", "mk", "m", "r"):  # m, r: kaldırılan maç motorunun (2026-12-04'te veriden de çıktı)
                     o.pop(k, None)
     for lig, takimlar in cikti.items():
         veri = {"lig": lig, "mac": mac_sayisi[lig], "egri": dict(parametreler[lig], olcekGercek=parametreler[lig]["olcek"], diklik=OYUN_DIKLIK,
@@ -735,7 +775,7 @@ def main():
                                                                    orta=round(parametreler[lig]["orta"] - KLASIK_KOLAY[lig], 2)), "esik": esik[lig], "denge": DENGE,
                 "eksenler": EKSENLER, "eksenKatsayi": EKSEN_KATSAYI, "eksenSinir": EKSEN_SINIR,
                 "uyum": UYUM, "uyumSinir": UYUM_SINIR, "kullanimKatsayi": KULLANIM_KATSAYI, "kullanimUstKatsayi": KULLANIM_UST_KATSAYI, "kullanimSinir": KULLANIM_SINIR, "kullanimAlt": round(esik[lig]["kullanim"] * KULLANIM_ALT_ORAN, 1), "kullanimUst": KULLANIM_UST_SABIT, "kullanimBasamak": KULLANIM_BASAMAK,
-                "motor": motor_lig[lig], "takimlar": takimlar}
+                "takimlar": takimlar}
         (SITE / f"{lig}.js").write_text("window.VERI=window.VERI||{};window.VERI." + lig + "=" + json.dumps(veri, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
         oy = sum(len(t["oyuncular"]) for t in takimlar)
         tr = sum(o["tr"] for t in takimlar for o in t["oyuncular"])
