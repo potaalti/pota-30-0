@@ -597,10 +597,14 @@ def main():
             fid, sid = L["faaliyet_ID"], L["sezon_ID"]
             tablo = cek.veri(f"/League/get-standings-table?LeagueId={fid}&SeasonId={sid}&prefix={lig}") or []
             derece = {}
+            # birden çok tablo varsa takımın en çok maçlı kaydı alınır (2026-12-04, kullanıcı: Sakarya TBL 2016-17'de 5-1 görünüyordu;
+            # TBF orada normal sezondan sonra 4 takımlı "Playoff Final Grubu" da veriyor, sonuncu öncekinin üzerine yazılıyordu)
             for grup in tablo:
                 for r in grup.get("standings") or []:
                     o = r["o"] or (r["g"] + r["m"]) or 1
-                    derece[r["takimIslemId"]] = {"g": r["g"], "m": r["m"], "sira": r["sira"], "net": (sayi(r["a"]) - sayi(r["y"])) / o}
+                    if r["takimIslemId"] in derece and derece[r["takimIslemId"]]["o"] >= o:
+                        continue
+                    derece[r["takimIslemId"]] = {"g": r["g"], "m": r["m"], "sira": r["sira"], "o": o, "net": (sayi(r["a"]) - sayi(r["y"])) / o}
             takimlar = cek.veri(f"/Team/get-teams-by-leauge?leaugeId={fid}") or []
             sezon_kayit = []
             if (lig, s) in EKSIK_SEZON:
