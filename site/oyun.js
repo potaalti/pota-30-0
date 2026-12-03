@@ -186,7 +186,7 @@
     $("kural").innerHTML = (S.cift
       ? kac(a[0]) + " ve " + kac(a[1]) + " " + (S.kaynak === "sabit" ? "aynı takım-sezondan" : "her tur çarktan çıkan takım-sezondan") + " <b>sırayla</b> oyuncu seçer (her tur ilk seçen değişir); seçilen oyuncu rakibe kalmaz. " +
         (S.iki ? "Aynı cihazda oynanır: sıra kimdeyse saha onun beşini gösterir, telefon ona geçer. " : "")
-      : "Her turda " + (S.kulup ? "<b>" + kac(kulupAdi(S.kulup)) + "</b> kulübünün " + sz[0] + " … " + sz[sz.length - 1] + " arasındaki sezonlarından biri çıkar" : S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar") + "; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
+      : "Her turda " + (S.kulup ? "<b>" + kac(kulupAdi(S.kulup)) + "</b> kulübünün " + sz[0] + " … " + sz[sz.length - 1] + " arasındaki sezonlarından biri çıkar (Kulüp ruhu sayılmaz)" : S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar") + "; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
@@ -708,7 +708,9 @@
       const kulup = {};
       takimlar.forEach((t, i) => { if (t && t.kulup) (kulup[t.kulup] = kulup[t.kulup] || []).push(i); });
       const kg = Object.values(kulup).filter((l) => l.length >= 2 && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length)[0];
-      if (kg) { const b = Math.min(3, kg.length - 1); c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: K.kulup[b - 1], b: b, bn: 3, kim: kg, sezonlu: true }); }
+      // kulüp modunda beşin hepsi zaten aynı kulübün sezonlarından gelir, kural kendiliğinden en üst basamaktan tutardı (+3 BSL,
+      // +2 TBL): tek takım-sezondaki gibi sayılmaz (2026-12-04 kullanıcı). Gerçek takımlarda zaten tutmaz (beşi tek sezondan).
+      if (kg && !(S.kulup && !gercek)) { const b = Math.min(3, kg.length - 1); c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: K.kulup[b - 1], b: b, bn: 3, kim: kg, sezonlu: true }); }
       if (!gercek) {
         const birlikte = {};
         os.forEach((o, i) => { if (o.k) new Set(kariyer(o.k)).forEach((id) => { (birlikte[id] = birlikte[id] || []).push(i); }); });
