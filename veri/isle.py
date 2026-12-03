@@ -198,6 +198,37 @@ def dakika(s):
     return 0.0
 
 
+def atis_sayisi(p):
+    """Atışlardan çıkan sayı (toplam kaydından): 2 × ikilik + 3 × üçlük + serbest atış isabeti."""
+    return 2 * sayi(p.get("puan20Toplam")) + 3 * sayi(p.get("puan30Toplam")) + sayi(p.get("sA0Toplam"))
+
+
+def ayrinti_payi(st):
+    """Takımın maçlarından ayrıntısı (dakika, atış, ribaund…) tutulmuş olanların payı; sorun yoksa 1.
+    TBF bazı eski sezonlarda (BSL 2000-01: 14 takımın 10'u, 2001-02: 6, 2003-04: 4; 2026-12-04'te bulundu) play-off
+    maçlarında yalnız sayı tutmuş: o maçlarda dakika ve öbür istatistikler yok, VP sayıya eşit; ortalamalar ise bütün maçlara
+    bölündüğü için sayı dışındaki her şey %10-25 düşük, şut yüzdesi şişik çıkıyordu. Ayrıntılı maç sayısı = takımın
+    toplam dakikası / 200 (5 × 40); atıştan çıkan sayının toplam sayıya oranı da aynı payı veriyor (takım takım denetlendi)."""
+    P = st.get("playersTotal") or []
+    mac = max((int(p.get("macSayisi") or 0) for p in P), default=0)
+    say = sum(sayi(p.get("sayiToplam")) for p in P)
+    if not mac or not say:
+        return 1.0
+    ayrintili = sum(dakika(p.get("sureToplam")) for p in P) / 200
+    if ayrintili > mac - 1 or sum(atis_sayisi(p) for p in P) / say > 0.98:
+        return 1.0
+    return max(0.3, ayrintili / mac)
+
+
+def oyuncu_ayrinti(pt, ayr):
+    """Oyuncunun ayrıntılı maç payı ve ayrıntısız maçlardaki sayısı. Pay, atışlardan çıkan sayının toplam sayısına oranı;
+    az sayı atanda takımın payına doğru 50 sayılık çekimle (hücum ribaundu doldurmadaki gibi)."""
+    if not pt:
+        return ayr, 0.0
+    say, atis = sayi(pt.get("sayiToplam")), atis_sayisi(pt)
+    return min(1.0, max(0.3, (atis + 50 * ayr) / (say + 50))), max(0.0, say - atis)
+
+
 def buyuk(s, turkce=True):
     """Büyük harf; Türkçe adlarda i→İ, yabancı adlarda i→I."""
     s = s or ""
@@ -611,6 +642,8 @@ def main():
                 takimlar = []
             for t in takimlar:
                 st = cek.veri(f"/Team/get-team-detail-statistic?TeamProcessId={t['teamProcessId']}&SeasonId={sid}&LeagueId={fid}&prefix={lig}") or {}
+                ayr = ayrinti_payi(st)
+                toplamlar = {p.get("code"): p for p in st.get("playersTotal") or []}
                 oyuncular = []
                 for p in st.get("playersAverage") or []:
                     if p["code"] not in profiller:
@@ -623,33 +656,41 @@ def main():
                     for k in ham_m:
                         sezon_top[k] += ham_m[k] * mac
                     sezon_top["dk"] += dk * mac
+                    # yalnız sayısı tutulan maçlar (ayrinti_payi): sayı dışındaki ortalamalar ayrıntılı maçlara bölünür (ayp = pay)
+                    ayp, ayrintisiz_say = oyuncu_ayrinti(toplamlar.get(p["code"]), ayr) if ayr < 1 else (1.0, 0.0)
+                    ayro = lambda alan: sayi(p.get(alan)) / ayp
+                    dk /= ayp
                     if mac < EN_AZ_MAC or dk < 4:  # az oynayanlar kadroda gösterilmez (kullanıcı isteği, 2026-11-17)
                         continue
-                    rb, ast = sayi(p.get("trOrtalama")), sayi(p.get("asistOrtalama"))
+                    rb, ast = ayro("trOrtalama"), ayro("asistOrtalama")
                     if p["code"] not in wd_esles:
                         wd_esles[p["code"]] = wikidata_bul(wd_dizin, pr.get("fullName") or f"{p.get('firstName', '')} {p.get('lastName', '')}", pr.get("birthDate"))
                     wd = wd_esles[p["code"]]
                     boy = pr.get("height") or (wd or {}).get("boy") or None
-                    bl, u3 = sayi(p.get("blokOrtalama")), sayi(p.get("puan30Ortalama"))
+                    bl, u3 = ayro("blokOrtalama"), ayro("puan30Ortalama")
                     mk, mk_kaynak = mevki(boy, rb, ast, bl, u3, dk, (wd or {}).get("mevkiler"))
                     if wd and wd.get("mevkiler"):  # tahmin isabetini Wikidata'ya karşı ölç
                         tah, _ = mevki(boy, rb, ast, bl, u3, dk)
                         tah_boysuz, _ = mevki(None, rb, ast, bl, u3, dk)
                         isabet.append((bool(set(tah) & set(mk)), bool(set(tah_boysuz) & set(mk)), len(tah), len(tah_boysuz), bool(boy)))
-                        ornek.append({"boy": boy, "rb": rb, "as": ast, "bl": bl, "u3": u3, "dk": dakika(p.get("sureOrtalama")), "m": mk})
+                        ornek.append({"boy": boy, "rb": rb, "as": ast, "bl": bl, "u3": u3, "dk": dk, "m": mk})
+                    sy = sayi(p.get("sayiOrtalama"))
                     oyuncular.append({
                         "k": p["code"], "ad": buyuk(f"{p.get('firstName', '')} {p.get('lastName', '')}", buyuk(pr.get("country")) == "TÜRKİYE"),
                         "tr": 1 if buyuk(pr.get("country")) == "TÜRKİYE" else 0, "ulke": buyuk(pr.get("country")) or None,
                         "boy": boy, "mac": mac, "dk": round(dk, 1),
-                        "sy": round(sayi(p.get("sayiOrtalama")), 1), "rb": round(rb, 1), "as": round(ast, 1),
-                        "st": round(sayi(p.get("topCalmaOrtalama")), 1), "bl": round(sayi(p.get("blokOrtalama")), 1),
-                        "tk": round(sayi(p.get("topKaybiOrtalama")), 1),
-                        "fga": round(sayi(p.get("agDeneme")), 2), "fta": round(sayi(p.get("sA1Ortalama")), 2),
+                        "sy": round(sy, 1), "rb": round(rb, 1), "as": round(ast, 1),
+                        "st": round(ayro("topCalmaOrtalama"), 1), "bl": round(bl, 1),
+                        "tk": round(ayro("topKaybiOrtalama"), 1),
+                        "fga": round(ayro("agDeneme"), 2), "fta": round(ayro("sA1Ortalama"), 2),
                         # serbest atış isabet/deneme, hücum ribaundu, faul (maç başı): Çizgi sağlam / titrek, İkinci şans, Faul sorunu (2026-11-27)
-                        "sa": round(sayi(p.get("sA0Ortalama")), 2), "sd": round(sayi(p.get("sA1Ortalama")), 2),
-                        "hr": round(sayi(p.get("hrOrtalama")), 1), "fl": round(sayi(p.get("faulOrtalama")), 1),
-                        "u3": round(sayi(p.get("puan30Ortalama")), 1), "vp": round(sayi(p.get("vpOrtalama")), 1),
+                        "sa": round(ayro("sA0Ortalama"), 2), "sd": round(ayro("sA1Ortalama"), 2),
+                        "hr": round(ayro("hrOrtalama"), 1), "fl": round(ayro("faulOrtalama"), 1),
+                        # VP: ayrıntısız maçlarda VP = sayı; onlar düşülüp ayrıntılı maçlara bölünür
+                        "u3": round(u3, 1), "vp": round((sayi(p.get("vpOrtalama")) * mac - ayrintisiz_say) / (mac * ayp) if ayp < 1 else sayi(p.get("vpOrtalama")), 1),
                         "p": mk, "pk": mk_kaynak, "_m": ham_m, "uz": 1 if max(mk) >= 4 else 0,
+                        # şut yüzdesi için ayrıntılı maçlardaki sayı (atışlarla aynı maçlardan)
+                        **({"_syd": (sy * mac - ayrintisiz_say) / (mac * ayp)} if ayp < 1 else {}),
                     })
                 if len(oyuncular) < 5:
                     continue
@@ -668,7 +709,7 @@ def main():
             ts_sezon = pay_ / payda
             for tk in sezon_kayit:
                 for o in tk["oyuncular"]:
-                    o["ts"] = round(o["sy"] / (2 * hacim(o)), 3) if hacim(o) > 0 else None
+                    o["ts"] = round(o.pop("_syd", o["sy"]) / (2 * hacim(o)), 3) if hacim(o) > 0 else None
                     o["kul"] = round(hacim(o) + o["tk"], 1)
                     o["verim"] = round(((o["ts"] or ts_sezon) - ts_sezon) * 2 * hacim(o), 2)  # ortalama isabete göre maç başı fazla sayı
             # güç: güvenle büzülmüş VP; sezon ölçeği sonradan normalleştirilir
@@ -770,7 +811,7 @@ def main():
     for takimlar in cikti.values():  # yalnız ara hesap için gereken alanlar dosyaya yazılmaz
         for t in takimlar:
             for o in t["oyuncular"]:
-                for k in ("fga", "fta", "verim", "mk", "m", "r"):  # m, r: kaldırılan maç motorunun (2026-12-04'te veriden de çıktı)
+                for k in ("fga", "fta", "verim", "mk", "m", "r", "_syd"):  # m, r: kaldırılan maç motorunun (2026-12-04'te veriden de çıktı)
                     o.pop(k, None)
     for lig, takimlar in cikti.items():
         veri = {"lig": lig, "mac": mac_sayisi[lig], "egri": dict(parametreler[lig], olcekGercek=parametreler[lig]["olcek"], diklik=OYUN_DIKLIK,
