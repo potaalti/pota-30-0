@@ -66,7 +66,7 @@
       dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: [[0.7, 0.4, 0.2], P_GUCLU],
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.3, 1.6, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
       as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[11.5, 10, 9], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
-      kul: [[73, 76.5, 79.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
+      kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
       omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
       dik: 1.08, po: [40, 0.79, 20] },
   };
