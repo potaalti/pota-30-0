@@ -53,7 +53,7 @@
   //   Ölçüm (gerçekçi oyuncu): BSL 20,7 galibiyet / şampiyonluk %19,9 / 30-0 %0,30; TBL 23,3 / %20,2 / 32-0 %0,30.
   // 2026-12-04 (kullanıcı onayı): BSL İkinci şans 8,5 · 9,5 · 11 → 9,5 · 10,5 · 12. Eski eşik 2008-10'da hücum ribaundu 0 görünen
   //   veriyle konmuştu; veri düzelince beşlerin %55'inde tutuyordu, aynı yöntemle şimdi %36 · 21 · 7. Veri düzeltmeleriyle birlikte
-  //   DengeTesti (40 bin sezon): BSL şampiyonluk %20,3 → %20,6, 30-0 %0,29 → %0,31; TBL değişmedi.
+  //   DengeTesti (40 bin sezon, Tüm kulüpler): BSL şampiyonluk %21,5 → %21,9 (yalnız veri düzeltmesiyle %22,5), 30-0 %0,34 → %0,37; TBL değişmedi.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
