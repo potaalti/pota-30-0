@@ -1978,7 +1978,7 @@
   $("atlaTakim").onclick = () => cevir("takim");
   $("atlaSezon").onclick = () => cevir("sezon");
   // ---- sayaç (2026-11-20, kullanıcı): yalnız sayılar yazılır, kim olduğu yok (kimlik, IP, cihaz kimliği tutulmaz).
-  // Okuma yalnız sahibin hesabına açık (sayac.html); kural her yola yalnız +1 yazmaya izin verir. localhost sayılmaz.
+  // Okuma yalnız sahibin hesabına açık (sayac.html); kural her yola yalnız +1 yazmaya izin verir. Yerel adresler sayılmaz.
   //  açılış (oturumda bir kez): toplam/acilis, gun/<gün>/acilis, gun/<gün>/c/<tel|pc>_<uygulama|tarayici>
   //   tekil kişi kimliksiz: bu tarayıcı ilk kez açtıysa yeni (toplam + gün), bugün ilk kez açtıysa gun/<gün>/tekil
   //  oyun (sezonuOyna, yeniden çizimler hariç): toplam/oyna, gun/<gün>/oyna, kirilim/<lig_mod_tür>, gun/<gün>/k/<lig_mod_tür>
@@ -1987,7 +1987,8 @@
   function sayacYaz(yollar) {
     try {
       const a = window.FIREBASE_AYAR, h = location.hostname;
-      if (!a || !a.databaseURL || h === "localhost" || h === "127.0.0.1" || !window.fetch || !yollar.length) return;
+      // yerel deneme sayılmaz: localhost, 127.x, ::1, *.localhost, dosyadan açma, ev ağı adresi (telefonla 192.168… üzerinden deneme)
+      if (!a || !a.databaseURL || !h || /^(localhost|127\.|\[::1\]|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.localhost$/.test(h) || !window.fetch || !yollar.length) return;
       const yol = {}; yollar.forEach((y) => { yol[y] = { ".sv": { increment: 1 } }; });
       fetch(a.databaseURL + "/sayac.json", { method: "PATCH", body: JSON.stringify(yol), keepalive: true }).catch(() => {});
     } catch (e) { /* sayaç oyunu asla bozmasın */ }
