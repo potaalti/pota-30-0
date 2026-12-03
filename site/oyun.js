@@ -51,12 +51,15 @@
   //   Üçüncü değer varsa ortanın altındaki eğim (2026-12-03 kullanıcı, "TBL bir tık zor oldu deniyor"): TBL'de eksi yarıya
   //   indi; 19-21 galibiyetle girenin şampiyonluğu %7 (destek yokken) → %5, 22-24'le %17 → %16; toplam ~%22 (po_tbl2.py).
   //   Ölçüm (gerçekçi oyuncu): BSL 20,7 galibiyet / şampiyonluk %19,9 / 30-0 %0,30; TBL 23,3 / %20,2 / 32-0 %0,30.
+  // 2026-12-04 (kullanıcı onayı): BSL İkinci şans 8,5 · 9,5 · 11 → 9,5 · 10,5 · 12. Eski eşik 2008-10'da hücum ribaundu 0 görünen
+  //   veriyle konmuştu; veri düzelince beşlerin %55'inde tutuyordu, aynı yöntemle şimdi %36 · 21 · 7. Veri düzeltmeleriyle birlikte
+  //   DengeTesti (40 bin sezon): BSL şampiyonluk %20,3 → %20,6, 30-0 %0,29 → %0,31; TBL değişmedi.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
       ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[74.5, 77, 79.5], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: [[0.7, 0.3, 0.1], P_GUCLU],
-      hr: [[8.5, 9.5, 11], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
+      hr: [[9.5, 10.5, 12], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
       as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[10, 9, 8], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
       kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
