@@ -58,11 +58,12 @@
   //   9 · 10 · 11,5; Top paylaşımı zayıf BSL <10 · 9 · 8 → <11 · 10 · 9, TBL <11,5 · 10 · 9 → <13 · 11,5 · 10,5; Rotasyon ilk basamak
   //   BSL 20,5, TBL 21 dk. Tahmin (sayaçla düzeltilmiş model): Faul BSL ~%7,5 / TBL ~%6, İkinci şans BSL ~%14, Top paylaşımı ~%8,
   //   Rotasyon BSL ~%6 / TBL ~%4.
+  //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
       ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[74.5, 77, 79.5], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
-      dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: [[0.7, 0.3, 0.1], P_GUCLU],
+      dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
       hr: [[9, 10, 11.5], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
       as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
       kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
@@ -70,7 +71,7 @@
       dik: 1.04, po: [40, 0.59] },
     tbl: {
       ts: [[59, 60.5, 62], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
-      dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: [[0.7, 0.4, 0.2], P_GUCLU],
+      dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: 0.3,
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.3, 1.6, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
       as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
       kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
@@ -599,8 +600,12 @@
     if (dis) c.push({ ad: "Dış şut bol", d: DIS_PUAN[dis - 1], b: dis, bn: 3, kim: sutor,
       aciklama: dis === 3 ? "beşi de maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" : sutor.length + " oyuncu maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" + (dis === 2 ? ", beşinci de atıyor" : "") });
     else ek("Şutör yok", basAlt(sirali[0] || 0, K.sutor[0]), K.sutor, -1, "en iyi üçlükçü maç başı " + virgul1(sirali[0] || 0) + " üçlük"); // Dış şut bol tutarsa düşer (2026-11-30: ikisi bir arada çelişiyordu)
-    const uzun = os.map((o, i) => (o.uz ? i : -1)).filter((i) => i >= 0), uzU3 = uzun.map((i) => u3[i]).sort((a, b) => a - b);
-    if (uzU3.length >= 3) ek("Boyalı alan kalabalık", basAlt(uzU3[2], K.boyali[0]), K.boyali, -1, "en az 3 uzun (mevki 4-5) üçlük atmıyor", { kim: uzun.filter((i) => u3[i] < K.boyali[0][0] - EPS) });
+    const uzun = os.map((o, i) => (o.uz ? i : -1)).filter((i) => i >= 0);
+    // Boyalı alan kalabalık (2026-12-10, kullanıcı): en az 2 uzun (mevki 4-5), her biri maç başı K.boyali'den az üçlük (BSL 0,5, TBL 0,3);
+    // basamak üçlük atmayan uzun sayısından: 2 uzun −2, 3 uzun −3, 4+ uzun −4 (gerçekte her üçlüksüz uzun takıma zarar veriyor)
+    const uzYok = uzun.filter((i) => u3[i] < K.boyali - EPS);
+    if (uzYok.length >= 2) { const b = Math.min(uzYok.length - 1, 3);
+      c.push({ ad: "Boyalı alan kalabalık", d: -P_GUCLU[b - 1], b: b, bn: 3, kim: uzYok, aciklama: uzYok.length + " uzun (mevki 4-5) maç başı " + virgul1(K.boyali) + "'ten az üçlük atıyor" }); }
     // ribaund ve pota
     ek("İkinci şans", basUst(top("hr"), K.hr[0]), K.hr, 1, "beşin hücum ribaundu " + virgul1(top("hr")));
     const bl = os.map((o) => o.bl || 0), blM = Math.max.apply(null, bl);
@@ -1286,7 +1291,7 @@
     if (basUst(top("tk"), K.tk[0])) h += cip(false, "", "Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk[0].length);
     if (basAsiri(kul, K.kul[0])) h += cip(false, "", "Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul[0].length);
     if (os.length === 5 && basAsiri(pay, K.tekKisi[0])) h += cip(false, "", "Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi[0].length);
-    if (say((o) => o.uz && (o.u3 || 0) < K.boyali[0][0] - EPS) >= 3) h += cip(false, "", "Boyalı alan kalabalık");
+    if (say((o) => o.uz && (o.u3 || 0) < K.boyali - EPS) >= 2) h += cip(false, "", "Boyalı alan kalabalık");
     return h;
   }
   function ustCiz() {
