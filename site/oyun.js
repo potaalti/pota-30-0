@@ -207,7 +207,9 @@
       (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
-      "Gerçek takımlar da aynı kurallarla hesaplanır" + "; play-off'ta normal sezonu ne kadar iyiyse o kadar güç kazanır" + ". Hedef: <b>" + S.veri.mac + "-0</b>.";
+      "Gerçek takımlar da aynı kurallarla hesaplanır" + "; play-off'ta normal sezonu ne kadar iyiyse o kadar güç kazanır" +
+      ". <b>Seri:</b> üst üste 2 galibiyetten sonra sıradaki maçı kazanma ihtimali +1 puan, 3'ten sonra +2, 4 ve fazlasında +3; yenilgi serisinde aynı şekilde düşer; play-off'ta da sürer" +
+      ". Hedef: <b>" + S.veri.mac + "-0</b>.";
   }
 
   function minTr() { return S.minTrOzel !== null ? S.minTrOzel : (MIN_TR_LIG[S.veri.lig] || 2); }
@@ -736,20 +738,36 @@
   }
   // Her maç ekrandaki olasılıkla oynanır (2026-11-29, kullanıcı: "gerçekte olan görülsün"). Önceden maçtan maça gürültü
   // ekleniyordu ve olasılığı gizlice 1-2 puan aşağı çekiyordu (ekranda %80, gerçekte %78).
+  // Seri etkisi (2026-12-10, kullanıcı): üst üste 2. galibiyetten sonra sıradaki maçın ihtimali +1 puan, 3.'den sonra +2,
+  // 4 ve fazlasında +3; yenilgide aynı şekilde −1 … −3. Tek galibiyet ya da yenilgi etkilemez. Normal sezonda ve play-off'ta;
+  // seri normal sezondan play-off'a taşınır. Dengeye dokunulmadı (kullanıcı: "olduğu gibi bırak").
+  const SERI = { bas: 2, adim: 0.01, tavan: 3 };
+  function seriEtkisi(seri) { // seri: +n üst üste n galibiyet, −n üst üste n yenilgi
+    const n = Math.abs(seri || 0); if (n < SERI.bas) return 0;
+    return Math.sign(seri) * SERI.adim * Math.min(n - SERI.bas + 1, SERI.tavan);
+  }
+  function seriIlerlet(seri, g) { return g ? (seri > 0 ? seri + 1 : 1) : (seri < 0 ? seri - 1 : -1); }
+  function ihtimalSinirla(p) { return Math.min(0.999, Math.max(0.001, p)); }
   function simuleK(taraf, h) {
     const rng = mulberry(hash(tarafTohumu(taraf))), sonuc = [];
-    for (let i = 0; i < S.veri.mac; i++) { const g = rng() < h.p; sonuc.push(macUret(rng, h.p, g)); }
+    let seri = 0;
+    for (let i = 0; i < S.veri.mac; i++) {
+      const ek = seriEtkisi(seri), p = ihtimalSinirla(h.p + ek), g = rng() < p;
+      sonuc.push(Object.assign(macUret(rng, p, g), { p: p, seriEk: ek, sira: i }));
+      seri = seriIlerlet(seri, g);
+    }
     return sonuc;
   }
   function seriK(hA, hB) { // 7 maçlık seri, 4 alan kazanır
     const rng = mulberry(hash(tarafTohumu(S.taraflar[0]) + "#" + tarafTohumu(S.taraflar[1])));
     const baski = calmaBaskisi(), ek = baski.reduce((x, b) => x + (b ? (b.kim === 0 ? 1 : -1) * b.guc : 0), 0);
     const p = 1 / (1 + Math.exp(-(hA.R - hB.R + ek) / egriOlcek()));
-    let a = 0, b = 0; const maclar = [];
+    let a = 0, b = 0, sa = 0; const maclar = []; // sa: A'nın serisi (B'ninki tersi)
     while (a < 4 && b < 4) {
-      const g = rng() < p;
+      const pm = ihtimalSinirla(p + seriEtkisi(sa) - seriEtkisi(-sa)), g = rng() < pm;
       if (g) a++; else b++;
-      maclar.push(macUret(rng, p, g));
+      maclar.push(macUret(rng, pm, g));
+      sa = seriIlerlet(sa, g);
     }
     return { a: a, b: b, p: p, maclar: maclar, baski: baski };
   }
@@ -768,7 +786,7 @@
   function ligModu() { return S.format === "lig"; }
   // iki lig takımı arasında maç (A evinde): güç farkından eğriyle
   function ligMaci(A, B, rng) {
-    const p = 1 / (1 + Math.exp(-(A.R - B.R) / egriOlcek())), g = rng() < p, m = macUret(rng, p, g);
+    const p = ihtimalSinirla(1 / (1 + Math.exp(-(A.R - B.R) / egriOlcek())) + seriEtkisi(A.seri) - seriEtkisi(B.seri)), g = rng() < p, m = macUret(rng, p, g);
     return { as: m.biz, bs: m.onlar, p: p, uz: m.uz };
   }
   // Play-off (lig modunda): ilk 8; çeyrek ve yarı final 5 maç (3 alan), final 7 maç (4 alan); üst sıradaki 2-2-1 / 2-2-1-1-1 evinde
@@ -784,6 +802,8 @@
           // 2026-11-26 kullanıcı: normal sezonu kayıpsız bitiren şampiyon olur; play-off oynanmış görünür, her maçı kazanır
           if ((U.kusursuz && us < as) || (A.kusursuz && as < us)) { const x = us; us = as; as = x; }
           if (us > as) u++; else a++;
+          if (U.biz) U.seri = seriIlerlet(U.seri, us > as);
+          if (A.biz) A.seri = seriIlerlet(A.seri, as > us);
           maclar.push(us + "-" + as);
         }
         return { ust: U, alt: A, u: u, a: a, kazanan: u > a ? U : A, kaybeden: u > a ? A : U, maclar: maclar };
@@ -864,12 +884,14 @@
       const fark = (m) => m.biz - m.onlar; // işaretli fark (2026-11-29 düzeltme: önce farkın büyüklüğüne bakıyordu, en farklı yenilgi de galibiyet de en zayıfa gidiyordu)
       const sonuc = kayit[j].slice().sort((x, y) => fark(x) - fark(y)); // ağır yenilgiden rahat galibiyete
       const ekle = (m) => { b.at += m.biz; b.ye += m.onlar; if (m.g) b.g++; else b.m++; maclar[j].push(m); };
-      fikstur.forEach((f, i) => { const m = sonuc[i]; ekle({ g: m.g, biz: m.biz, onlar: m.onlar, uz: m.uz || 0, ev: f.ev, rakip: rakipBilgi(f.rakip), p: hesaplar[j].p }); });
+      fikstur.forEach((f, i) => { const m = sonuc[i]; ekle({ g: m.g, biz: m.biz, onlar: m.onlar, uz: m.uz || 0, ev: f.ev, rakip: rakipBilgi(f.rakip), p: m.p != null ? m.p : hesaplar[j].p, seriEk: m.seriEk || 0, sira: m.sira }); });
       bizMac.forEach((x) => {
         const ev = x.ev === j ? 1 : -1, bizS = ev > 0 ? x.m.as : x.m.bs, onS = ev > 0 ? x.m.bs : x.m.as;
-        ekle({ g: bizS > onS, biz: bizS, onlar: onS, uz: x.m.uz || 0, ev: ev, rakip: rakipBilgi(biz[1 - j]), p: ev > 0 ? x.m.p : 1 - x.m.p });
+        ekle({ g: bizS > onS, biz: bizS, onlar: onS, uz: x.m.uz || 0, ev: ev, rakip: rakipBilgi(biz[1 - j]), p: ev > 0 ? x.m.p : 1 - x.m.p, sira: N - 2 + bizMac.indexOf(x) });
       });
-      for (let i = maclar[j].length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); const x = maclar[j][i]; maclar[j][i] = maclar[j][k]; maclar[j][k] = x; }
+      // Maçlar simülasyondaki sırayla görünür (2026-12-10: seri etkisi ekranda gerçekte olduğu gibi görünsün); rakip dağıtımı aynı
+      maclar[j].sort((x, y) => x.sira - y.sira);
+      b.seri = maclar[j].reduce((sr, m) => seriIlerlet(sr, m.g), 0); // normal sezonun sonundaki seri play-off'a taşınır
       b.kusursuz = b.g === N;
     });
     const tablo = [];
@@ -967,7 +989,8 @@
   function modAdi() { return ayar.mod === "gunluk" ? "Günlük #" + gunNo() : S.yzMod ? "vs AI (" + YZ_AD[S.zorluk] + ")" : S.iki ? "2 kişi" : "Serbest"; }
   function macYazi(m, i) {
     return (i + 1) + ". maç · " + (m.rakip ? m.rakip.ad + " " + m.rakip.sezon + " · " : "") + (m.ev > 0 ? "iç saha · " : m.ev < 0 ? "deplasman · " : "") +
-      m.biz + "-" + m.onlar + (m.uz ? " (" + (m.uz > 1 ? m.uz + " " : "") + "uzatma)" : "");
+      m.biz + "-" + m.onlar + (m.uz ? " (" + (m.uz > 1 ? m.uz + " " : "") + "uzatma)" : "") +
+      (m.seriEk ? " · seri etkisi " + (m.seriEk > 0 ? "+" : "−") + Math.round(Math.abs(m.seriEk) * 100) + " puan" : "");
   }
 
   // ---- sonuç ----
@@ -1042,6 +1065,7 @@
       return '<div class="etkiler rol-satir"><b>' + b + "</b>" + (l.length ? l.map((e) => etkiCip(e, r)).join("") : '<span class="ipucu" style="margin:0">Dengeli</span>') + "</div>"; };
     const macListesi = (r) => '<details class="dokum-kap"><summary>' + (S.cift ? kac(r.taraf.ad) + ": " : "") + "maç maç</summary><ol class=\"mac-liste\">" +
       r.maclar.map((m, i) => '<li class="' + (m.g ? "G" : "M") + '"><b>' + (m.g ? "G" : "M") + "</b> " + kac(m.rakip.ad) + " <span class=\"ipucu\">" + m.rakip.sezon + " · " + (m.ev > 0 ? "iç saha" : "deplasman") +
+        (m.seriEk ? ' · <span class="' + (m.seriEk > 0 ? "arti" : "eksi") + '">seri ' + (m.seriEk > 0 ? "+" : "−") + Math.round(Math.abs(m.seriEk) * 100) + "</span>" : "") +
         "</span><span class=\"skr\">" + m.biz + "-" + m.onlar + (m.uz ? " (U)" : "") + "</span></li>").join("") + "</ol></details>";
     const dokum = (r) => {
       const satir = r.h.satirlar.map((s) =>
