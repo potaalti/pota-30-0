@@ -1923,6 +1923,7 @@
   //   ve gun/<gün>/sp/<lig>
   function sayacYaz(yollar) {
     try {
+      if (Array.isArray(window.SAYAC_DENEME)) { window.SAYAC_DENEME.push.apply(window.SAYAC_DENEME, yollar); return; } // yerel deneme: yazmaz, listeler
       const a = window.FIREBASE_AYAR, h = location.hostname;
       // yerel deneme sayılmaz: localhost, 127.x, ::1, *.localhost, dosyadan açma, ev ağı adresi (telefonla 192.168… üzerinden deneme)
       if (!a || !a.databaseURL || !h || /^(localhost|127\.|\[::1\]|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.localhost$/.test(h) || !window.fetch || !yollar.length) return;
@@ -1941,7 +1942,9 @@
   // milat sayımı (2026-11-30, kullanıcı: "milat şu an olsun, bu saatten önceki oyunları sayma"): bu sürümden itibaren oynanan
   // sezonlar ayrıca m/<milat>/<gün>/… altına da yazılır. Sayaç "sonra"yı buradan, "önce"yi günlük sayılardan bunu çıkararak hesaplar.
   // Yeni bir milat istenince yalnız MILAT_ID değişir (sayac.html'deki MILAT.id ile aynı).
-  const MILAT_ID = "yk1";
+  // 2026-12-10 (kullanıcı: "sayacı güncelleyelim, bugün baya güncelleme yaptık"): yeni milat yk2 = 10 Aralık düzeni (kural düzeni,
+  // seri etkisi, diklik 1,0). yk1 (30 Kasım – 10 Aralık) sayaçta "önce" olarak kalır.
+  const MILAT_ID = "yk2";
   function sayacGun() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }); }
   function acilisSay() {
     const gun = sayacGun(), g = "gun/" + gun + "/", y = ["toplam/acilis", g + "acilis"];
@@ -1977,6 +1980,19 @@
         kr.push(g + "kr/" + ayar.lig + "_arti_" + Math.min(arti, 15));
         sayacYaz(kr);
         sayacYaz(kr.map((y) => y.replace(g, m))); // milat altında da: sayaçta Kurallar kartı "sonra" ile aynı sezonları saysın
+        // Güç, sıra ve play-off kaydı (2026-12-10, kullanıcı: diklik, takım sırası payı ve play-off desteğini gerçek oyuncunun beşleriyle
+        // yorumlamak için). Yalnız milat altında: gu/<lig>_<tür>_<temel güç>_<kural puanı> (yuvarlak; eksi kural "e" ile),
+        // ts/<lig>_<1.><2.><3-4.><5-8.><9+.> (beşte o sırayı bitiren takımlardan kaç oyuncu), lig modunda
+        // po/<lig>_<galibiyet>_<y|c|r|f|s> (play-off'a kalamadı · çeyrek · yarı final · finalde elendi · şampiyon).
+        // Ayrı istekle yazılır: veritabanı kuralı yayınlanmadan reddedilse de öbür sayaçlar etkilenmez.
+        try {
+          const krP = r.h.etkiler.reduce((a, e) => a + (e.d || 0), 0), tem = Math.max(0, Math.min(999, Math.round(r.h.R - krP))), kp = Math.round(krP);
+          const ts = [0, 0, 0, 0, 0];
+          r.taraf.bes.forEach((p) => { const sr = p && p.t ? takimSirasi(p.t.id) : null; ts[!sr ? 4 : sr === 1 ? 0 : sr === 2 ? 1 : sr <= 4 ? 2 : sr <= 8 ? 3 : 4]++; });
+          const ek = [m + "gu/" + ayar.lig + "_" + tur + "_" + tem + "_" + (kp < 0 ? "e" : "") + Math.min(99, Math.abs(kp)), m + "ts/" + ayar.lig + "_" + ts.join("")];
+          if (r.lig) { const d = r.lig.deger; ek.push(m + "po/" + ayar.lig + "_" + r.g + "_" + (d === 100 ? "s" : d === 90 ? "f" : d === 80 ? "r" : d === 70 ? "c" : "y")); }
+          sayacYaz(ek);
+        } catch (e) { /* sayaç oyunu bozmasın */ }
       });
     } catch (e) { /* yok */ }
   }

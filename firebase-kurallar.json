@@ -61,6 +61,24 @@
                 ".write": "newData.exists() && $id.matches(/^[a-z0-9]{2,12}$/) && $gun.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $l.matches(/^(bsl|tbl)$/)",
                 ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
               }
+            },
+            "gu": {
+              "$k": {
+                ".write": "newData.exists() && $id.matches(/^[a-z0-9]{2,12}$/) && $gun.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $k.matches(/^(bsl|tbl)_(sezon|lig)_[0-9]{1,3}_e?[0-9]{1,2}$/)",
+                ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+              }
+            },
+            "ts": {
+              "$k": {
+                ".write": "newData.exists() && $id.matches(/^[a-z0-9]{2,12}$/) && $gun.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $k.matches(/^(bsl|tbl)_[0-5]{5}$/)",
+                ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+              }
+            },
+            "po": {
+              "$k": {
+                ".write": "newData.exists() && $id.matches(/^[a-z0-9]{2,12}$/) && $gun.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $k.matches(/^(bsl|tbl)_([0-9]|[12][0-9]|3[0-2])_[ycrfs]$/)",
+                ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+              }
             }
           }
         }
