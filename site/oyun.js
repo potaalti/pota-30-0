@@ -54,22 +54,26 @@
   // 2026-12-04 (kullanıcı onayı): BSL İkinci şans 8,5 · 9,5 · 11 → 9,5 · 10,5 · 12. Eski eşik 2008-10'da hücum ribaundu 0 görünen
   //   veriyle konmuştu; veri düzelince beşlerin %55'inde tutuyordu, aynı yöntemle şimdi %36 · 21 · 7. Veri düzeltmeleriyle birlikte
   //   DengeTesti (40 bin sezon, Tüm kulüpler): BSL şampiyonluk %21,5 → %21,9 (yalnız veri düzeltmesiyle %22,5), 30-0 %0,34 → %0,37; TBL değişmedi.
+  // 2026-12-10 (kullanıcı, sayaca göre taban altı kurallar): Faul 14 · 14,5 → 13,5 · 14 (iki lig); BSL İkinci şans 9,5 · 10,5 · 12 →
+  //   9 · 10 · 11,5; Top paylaşımı zayıf BSL <10 · 9 · 8 → <11 · 10 · 9, TBL <11,5 · 10 · 9 → <13 · 11,5 · 10,5; Rotasyon ilk basamak
+  //   BSL 20,5, TBL 21 dk. Tahmin (sayaçla düzeltilmiş model): Faul BSL ~%7,5 / TBL ~%6, İkinci şans BSL ~%14, Top paylaşımı ~%8,
+  //   Rotasyon BSL ~%6 / TBL ~%4.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
       ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[74.5, 77, 79.5], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: [[0.7, 0.3, 0.1], P_GUCLU],
-      hr: [[9.5, 10.5, 12], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
-      as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[10, 9, 8], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
-      kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 17.5, 14.5], P_ZAYIF],
+      hr: [[9, 10, 11.5], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
+      as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
+      kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.04, po: [40, 0.59] },
     tbl: {
       ts: [[59, 60.5, 62], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: [[0.7, 0.4, 0.2], P_GUCLU],
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.3, 1.6, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
-      as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[11.5, 10, 9], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
-      kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[14, 14.5], P_ZAYIF], dk: [[20, 18.5, 17.5], P_ZAYIF],
+      as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
+      kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
       omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
       dik: 1.08, po: [40, 0.79, 20] },
   };
@@ -618,6 +622,7 @@
     // takım
     ek("Faul sorunu", basUst(top("fl"), K.fl[0]), K.fl, -1, "beşin maç başı faulü " + virgul1(top("fl")));
     // Rotasyon (2026-11-30, kullanıcı): en az 2 oyuncu 20 dakikanın altındaysa; tek oyuncuda yok. Basamak ikinci en az oynayanın dakikasından.
+    // 2026-12-10 kullanıcı: ilk basamak BSL 20 → 20,5, TBL 20 → 21 dakika (sayaçta BSL %4,1, TBL %1,8 görülüyordu).
     const dk = os.map((o, i) => [o.dk || 99, i]).sort((x, y) => x[0] - y[0]), dk2 = dk.length > 1 ? dk[1][0] : 99;
     ek("Rotasyon oyuncuları", basAlt(dk2, K.dk[0]), K.dk, -1, "en az 2 oyuncu maç başı " + virgul1(K.dk[0][0]) + " dakikadan az oynamış (" + virgul1(dk[0][0]) + " ve " + virgul1(dk2) + ")", { kim: [dk[0][1], dk[1] ? dk[1][1] : dk[0][1]] });
     if (takimlar) kimya(os, takimlar, gercek, K).forEach((x) => c.push(x));
