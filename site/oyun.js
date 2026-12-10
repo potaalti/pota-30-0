@@ -61,7 +61,7 @@
   // 2026-12-10 (kullanıcı, bedava artılar): Asist baremi BSL ≥14,25 · 16,25 · 17,75 (önce 13,5), TBL ≥16,75 · 18,75 · 21,25 (önce 15);
   //   Çizgi sağlam BSL ≥%75 · 77,5 · 80 (önce 74,5); TBL Top çalma 5,5 · 6,1 · 6,6 (önce 5,4); Pota koruyucu BSL 1,1 · 1,5 · 2,0 (gevşedi),
   //   TBL 1,4 · 1,7 · 2,1; TBL Eski takım arkadaşları puanı orta → zayıf (+1 · 1,5 · 2). Tahmin: Asist ~%47 / ~%48, Çizgi BSL ~%49,
-  //   Top çalma TBL ~%48, Pota ~%40 / ~%42. Sıcak eller BSL 60,25 (önce 60,5, ~%43), TBL 59,25 (önce 59, ~%50).
+  //   Top çalma TBL ~%48, Pota ~%40 / ~%42. Sıcak eller BSL 60,25 (önce 60,5, ~%43), TBL 59,75 (önce 59).
   //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
@@ -74,7 +74,7 @@
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.04, po: [40, 0.59] },
     tbl: {
-      ts: [[59.25, 60.75, 62.25], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
+      ts: [[59.75, 61.25, 62.75], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: 0.3,
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
       as: [[16.75, 18.75, 21.25], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.1, 6.6], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
