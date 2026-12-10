@@ -58,24 +58,28 @@
   //   8,5 · 9,5 · 11; Top paylaşımı zayıf BSL <10 · 9 · 8 → <11 · 10 · 9, TBL <11,5 · 10 · 9 → <13 · 11,5 · 10,5; Rotasyon ilk basamak
   //   BSL 20,5, TBL 21 dk. Tahmin (sayaçla düzeltilmiş model): Faul BSL ~%7,5 / TBL ~%6, İkinci şans BSL ~%18, Top paylaşımı ~%8,
   //   Rotasyon BSL ~%6 / TBL ~%4.
+  // 2026-12-10 (kullanıcı, bedava artılar): Asist baremi BSL ≥14,25 · 16,25 · 17,75 (önce 13,5), TBL ≥16,75 · 18,75 · 21,25 (önce 15);
+  //   Çizgi sağlam BSL ≥%75 · 77,5 · 80 (önce 74,5); TBL Top çalma 5,5 · 6,1 · 6,6 (önce 5,4); Pota koruyucu BSL 1,1 · 1,5 · 2,0 (gevşedi),
+  //   TBL 1,4 · 1,7 · 2,1; TBL Eski takım arkadaşları puanı orta → zayıf (+1 · 1,5 · 2). Tahmin: Asist ~%47 / ~%48, Çizgi BSL ~%49,
+  //   Top çalma TBL ~%48, Pota ~%40 / ~%42.
   //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
-      ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[74.5, 77, 79.5], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
+      ts: [[60.5, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.5, 56], P_GUCLU], ft: [[75, 77.5, 80], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
-      hr: [[8.5, 9.5, 11], P_ZAYIF], pota: [[1.2, 1.6, 2.1], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
-      as: [[13.5, 15.5, 17], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
+      hr: [[8.5, 9.5, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 22], P_ZAYIF],
+      as: [[14.25, 16.25, 17.75], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.1, 6.8], P_GUCLU], tk: [[11.5, 12, 13], P_ZAYIF],
       kul: [[73, 77.5, 82], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 8, 9], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.04, po: [40, 0.59] },
     tbl: {
       ts: [[59, 60.5, 62], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.5, 61.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.3], P_ZAYIF], boyali: 0.3,
-      hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.3, 1.6, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
-      as: [[15, 17, 19.5], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.4, 6, 6.5], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
+      hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
+      as: [[16.75, 18.75, 21.25], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.1, 6.6], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
       kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
-      omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ORTA,
+      omurga: 1, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ZAYIF,
       dik: 1.08, po: [40, 0.79, 20] },
   };
   const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
