@@ -67,23 +67,26 @@
   //   İkinci şans 9,75 · 11; Ribaund alan yok 21,5; Top çalma 6,0 · 6,6; Top kaybı 12 · 12,5; Top yetmiyor 76 · 80.
   //   TBL: Sıcak eller 61 · 62,5; Çizgide titrek 66 · 63,5; Şutör yok 1,7 · 1,4; İkinci şans 9 · 9,75; Asist 19,5 · 22; Top çalma 6,2 · 6,8.
   //   Dokunulmayan: Dış şut bol, Kulüp ruhu, Eski takım (tanımdan/oyuncu sayısından basamak), TBL Lig emektarı, BSL Pota boş (ara değer yok).
+  // 2026-12-10 (kullanıcı, sık eksiler; sayaç 5 Ara sonrası): BSL Ribaund alan yok 22 · 20,5 (%23 → ~%15), Pota boş 0,5 · 0,4 (%21 → ~%11);
+  //   TBL Ribaund alan yok 24 · 23 (%17 → ~%14), Top yetmiyor 76 · 78,5 · 81,5 (%29 → ~%24), Top kaybı 11,75 · 12,25 (%26 → ~%20),
+  //   Soğuk eller 57 · 55,75 · 54,75 (%8 → ~%14; gerçekte çok etkili, etkili eksi bandının altındaydı).
   //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
   const KURAL = {
     bsl: {
       ts: [[60.25, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.25, 55.25], P_GUCLU], ft: [[75, 78, 80.75], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
-      hr: [[8.5, 9.75, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.6, 0.5], P_ZAYIF], rb: [[23, 21.5], P_ZAYIF],
+      hr: [[8.5, 9.75, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[22, 20.5], P_ZAYIF],
       as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ZAYIF],
       kul: [[73, 76, 80], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.04, po: [40, 0.59] },
     tbl: {
-      ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[56, 55, 54.5], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 66, 63.5], P_ZAYIF],
+      ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 66, 63.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.7, 1.4], P_ZAYIF], boyali: 0.3,
-      hr: [[8.5, 9, 9.75], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24.5, 23.5], P_ZAYIF],
-      as: [[16.75, 19.5, 22], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.5, 12], P_ZAYIF],
-      kul: [[75, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
+      hr: [[8.5, 9, 9.75], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 23], P_ZAYIF],
+      as: [[16.75, 19.5, 22], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.25], P_ZAYIF],
+      kul: [[76, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ZAYIF,
       dik: 1.08, po: [40, 0.79, 20] },
   };
