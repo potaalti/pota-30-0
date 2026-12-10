@@ -43,7 +43,9 @@
   //      sıklığı sınır (en az ~%7,5; gerçekte etkisi olmayan artılar ~%40, kullanıcı: "insanlar çok eşik kazansın, keyif alsın").
   //   2. ve 3. basamak: 1. basamağı geçen beşlerin en iyi yarısı ve en iyi beşte biri (%2'den az görülecekse yok).
   //   Puan sınıfı, gerçek ilk beşlerde basamağın etkisinden: güçlü 2 · 3 · 4, orta 1,5 · 2 · 3, zayıf ya da yok 1 · 1,5 · 2.
-  // Lig başına iki ayar (kullanıcının hedefi: gerçekçi oyuncuya şampiyonluk ~%20, 30-0 / 32-0 %0,25-0,35):
+  // Lig başına iki ayar (2026-11-30 hedefi: 30-0 / 32-0 %0,25-0,35; şampiyonluk için hedef yok, 2026-12-10 kullanıcı):
+  //   2026-12-10 (kullanıcı): dik iki ligde 1,0 (önce BSL 1,04, TBL 1,08). Gerçek ilk beşlerde eğri üst dilimlerde gerçeği zaten
+  //   3-7 puan aşıyordu; elle eklenen diklik kalktı (tek terazi). Seri etkisinin getirdiği kolaylaşmayı da kabaca dengeler.
   //   dik: eğrinin ölçeği bu kata bölünür. po: [eğim, orta]: play-off'ta kurulan beşe normal sezon kaydına göre güç,
   //   eğim × (galibiyet oranı − orta). 2026-11-30 kullanıcı: "takım ne kadar başarılı giriyorsa o kadar çok destek olsun";
   //   eğim 40: BSL'de her galibiyet +1,33, TBL'de +1,25. Orta, toplam şampiyonluğu ~%20'de tutar (scratchpad po_ince.py):
@@ -80,7 +82,7 @@
       as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ZAYIF],
       kul: [[73, 76, 80], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
-      dik: 1.04, po: [40, 0.59] },
+      dik: 1.0, po: [40, 0.59] },
     tbl: {
       ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 66, 63.5], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.7, 1.4], P_ZAYIF], boyali: 0.3,
@@ -88,7 +90,7 @@
       as: [[16.75, 19.5, 22], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.25], P_ZAYIF],
       kul: [[76, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ZAYIF,
-      dik: 1.08, po: [40, 0.79, 20] },
+      dik: 1.0, po: [40, 0.79, 20] },
   };
   const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
