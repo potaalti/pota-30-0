@@ -23,8 +23,8 @@
   // TBL'de mevki verisi zayıf (Wikidata kapsamı %31): orada yalnız Arka (1-2-3) / Ön (4-5) kullanılır
   // (2026-11-20, kullanıcı: önce Arka 1-2 / Ön 3-5 idi, kısa forvetler yanlışlıkla öndeydi)
   const DIZILISLER_AO = {
-    "2-3": { ad: "2 Arka 3 Ön", dugme: "2 Arka · 3 Ön", yerler: [["A"], ["A"], ["O"], ["O"], ["O"]] },
-    "3-2": { ad: "3 Arka 2 Ön", dugme: "3 Arka · 2 Ön", yerler: [["A"], ["A"], ["A"], ["O"], ["O"]] },
+    "2-3": { ad: "2 Kısa 3 Uzun", dugme: "2 Kısa · 3 Uzun", yerler: [["A"], ["A"], ["O"], ["O"], ["O"]] },
+    "3-2": { ad: "3 Kısa 2 Uzun", dugme: "3 Kısa · 2 Uzun", yerler: [["A"], ["A"], ["A"], ["O"], ["O"]] },
   };
   const AO_DISI = 0.7; // Arka/Ön sisteminde mevki dışı (2026-11-20 kullanıcı: 0,88 → 0,7)
   const dzLig = (lig) => (lig === "tbl" ? DIZILISLER_AO : DIZILISLER);
@@ -165,12 +165,12 @@
   // ---- mevki ----
   const aoMu = (yer) => typeof yer[0] === "string";
   function kat(o) { const k = []; if (o.p.some((x) => x <= 3)) k.push("A"); if (o.p.some((x) => x >= 4)) k.push("O"); return k; } // Arka (1-2-3) / Ön (4-5)
-  function mevkiYaz(o) { return S.sistem === "ao" ? kat(o).map((x) => (x === "A" ? "A" : "Ö")).join("/") : o.p.join("-"); }
-  function mevkiUzun(o) { return S.sistem === "ao" ? kat(o).map((x) => (x === "A" ? "Arka" : "Ön")).join(" / ") : o.p.map((x) => MEVKI_AD[x]).join(" / "); }
-  function yerKisa(yer) { return aoMu(yer) ? (yer[0] === "A" ? "A" : "Ö") : yer.join("/"); }
+  function mevkiYaz(o) { return S.sistem === "ao" ? kat(o).map((x) => (x === "A" ? "K" : "U")).join("/") : o.p.join("-"); }
+  function mevkiUzun(o) { return S.sistem === "ao" ? kat(o).map((x) => (x === "A" ? "Kısa" : "Uzun")).join(" / ") : o.p.map((x) => MEVKI_AD[x]).join(" / "); }
+  function yerKisa(yer) { return aoMu(yer) ? (yer[0] === "A" ? "K" : "U") : yer.join("/"); }
   function uyumSoz(c) { return S.sistem === "bes" && c === UYUM_CARPAN[1] ? "komşu mevki" : "mevki dışı"; }
   function yerAdi(yer) {
-    if (aoMu(yer)) return yer[0] === "A" ? "Arka" : "Ön";
+    if (aoMu(yer)) return yer[0] === "A" ? "Kısa" : "Uzun"; // 2026-12-11 kullanıcı: Arka/Ön yerine Kısa/Uzun (iç kodlar A/O aynı)
     if (yer.length === 1) return MEVKI_AD[yer[0]];
     if (yer[yer.length - 1] <= 2) return "Gard";
     return yer.join("-");
@@ -223,7 +223,7 @@
       ? kac(a[0]) + " ve " + kac(a[1]) + " " + (S.kaynak === "sabit" ? "aynı takım-sezondan" : "her tur çarktan çıkan takım-sezondan") + " <b>sırayla</b> oyuncu seçer (her tur ilk seçen değişir); seçilen oyuncu rakibe kalmaz. " +
         (S.iki ? "Aynı cihazda oynanır: sıra kimdeyse saha onun beşini gösterir, telefon ona geçer. " : "")
       : "Her turda " + (S.kulup ? "<b>" + kac(kulupAdi(S.kulup)) + "</b> kulübünün " + sz[0] + " … " + sz[sz.length - 1] + " arasındaki sezonlarından biri çıkar (Kulüp ruhu sayılmaz)" : S.veri.lig.toUpperCase() + " " + sz[0] + " … " + sz[sz.length - 1] + " arasından rastgele bir kulüp ve sezon çıkar") + "; kadrodan <b>bir</b> oyuncu seç, sahada bir yere koy. ") +
-      (S.sistem === "ao" ? "Mevki: Arka (oyun kurucu, şutör, kısa forvet) ya da Ön (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
+      (S.sistem === "ao" ? "Mevki: Kısa (oyun kurucu, şutör, kısa forvet) ya da Uzun (uzun forvet, pivot); ikisine uyan iki tarafa da konabilir, mevki dışı ×" + AO_DISI + ". "
         : "Beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot; komşu mevki ×" + UYUM_CARPAN[1] + ", daha uzağı ×" + UYUM_CARPAN[2] + ". Dizilişler: " + Object.keys(DIZILISLER).join(", ") + ". ") +
       "En az <b>" + minTr() + " Türk</b>, aynı oyuncu bir kez" + (S.cift ? (S.kaynak === "sabit" ? "" : ", herkesin oyun başına 1 <b>atlama</b> hakkı (başka takım ya da sezon; yalnız turun ilk seçimini yaparken)") : ", oyun başına 1 <b>değiştirme</b> hakkı: başka takım (aynı sezondan başka kulüp) ya da başka sezon (aynı kulüp)") + ". " +
       "Gerçek takımlar da aynı kurallarla hesaplanır" + "; play-off'ta normal sezonu ne kadar iyiyse o kadar güç kazanır" +
@@ -1399,7 +1399,7 @@
       (t.gercek ? (t.devam ? " · şu ana kadar <b>" : " · gerçek <b>") + t.gercek + "</b>" + (t.sira ? " (" + t.sira + ".)" : "") : "") + "</div></div></div>" +
       '<div class="arac"><input id="ara" type="search" placeholder="Oyuncu ara" value="' + kac(S.ara) + '" autocomplete="off"></div>' +
       '<div class="suzgec-satir"><div class="suzgec" id="suzgec">' + (S.sistem === "ao" ? [0, "A", "O"] : [0, 1, 2, 3, 4, 5]).map((m) => '<button data-m="' + m + '" class="' + (S.suzgec === m ? "aktif" : "") + '" title="' +
-        (!m ? "Bütün mevkiler" : m === "A" ? "Arka" : m === "O" ? "Ön" : MEVKI_AD[m]) + '">' + (!m ? "Tümü" : m === "A" ? "Arka" : m === "O" ? "Ön" : m) + "</button>").join("") + "</div>" +
+        (!m ? "Bütün mevkiler" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : MEVKI_AD[m]) + '">' + (!m ? "Tümü" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : m) + "</button>").join("") + "</div>" +
       (ayar.zor ? "" : '<select id="sirala" aria-label="Sırala">' + Object.keys(SIRALAR).map((s) => '<option value="' + s + '"' + (S.sirala === s ? " selected" : "") + ">" + SIRALAR[s] + "</option>").join("") + "</select>") + "</div>" +
       '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>';
     $("panelBoy").onclick = () => { yaz("panelBoy", oku("panelBoy", "tam") === "yarim" ? "tam" : "yarim"); yaz("panelVh", 0); S.panelElle = "acik"; panelDurum(); listeCiz(); };
