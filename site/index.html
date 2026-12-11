@@ -236,6 +236,12 @@ details.kural b{color:var(--yazi)}
 .sonuc{margin-top:18px;background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:16px}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:760px){.iki{grid-template-columns:1fr}}
+/* grup (2026-12-11): herkesin skorbordu yan yana, oda sıralaması */
+.iki.grup{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.grup-tablo{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:14px;text-align:left}
+.grup-tablo th,.grup-tablo td{padding:5px 8px;border-bottom:1px solid var(--cizgi);white-space:nowrap}
+.grup-tablo th{font-size:11px;color:var(--soluk);text-transform:uppercase;letter-spacing:.5px}
+.grup-tablo tr.biz td{color:var(--vurgu);font-weight:700}
 .skorbord{background:var(--kart2);border:1.5px solid var(--vurgu-koyu);border-radius:16px;padding:14px;text-align:center}
 .skorbord h2{margin:0 0 4px;font-family:var(--baslik);font-size:15px;letter-spacing:.6px;text-transform:uppercase;color:var(--soluk)}
 .skor{font-family:var(--baslik);font-weight:800;font-size:76px;line-height:1;letter-spacing:2px;font-variant-numeric:tabular-nums}
@@ -316,7 +322,7 @@ footer{margin-top:28px;font-size:11.5px;color:var(--soluk)}
       <div class="secici" id="ligSec"><button data-lig="bsl" class="aktif">BSL</button><button data-lig="tbl">TBL</button></div>
       <div class="secici" id="donemSec" title="Çark yalnız seçili dönemlerden takım çeker; birden çoğu seçilebilir"></div>
       <select class="kulup-sec" id="kulupSec" title="Kulüp modu: çark yalnız bu kulübün sezonlarından çeker" aria-label="Kulüp"></select>
-      <div class="secici" id="modSec"><button data-mod="serbest" class="aktif">Serbest</button><button data-mod="yz">vs AI</button><button data-mod="iki">2 kişi</button></div>
+      <div class="secici" id="modSec"><button data-mod="serbest" class="aktif">Serbest</button><button data-mod="yz">vs AI</button><button data-mod="iki">2 kişi</button><button data-mod="grup" title="2-8 kişi, herkes kendi çarkını çevirir, ortak lig">Grup</button></div>
       <div class="secici" id="formatSec" title="Oyun türü"><button data-format="sezon" class="aktif" title="30 (TBL 32) maçlık sezon">Sezon</button><button data-format="lig" title="Gerçek takımlarla lig tablosu, ilk 8 play-off">Lig + play-off</button></div>
       <button class="yukle gizli" id="yukle" title="Telefona uygulama olarak kur">⬇ Uygulamayı yükle</button>
     </div>

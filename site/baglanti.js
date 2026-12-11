@@ -6,7 +6,7 @@ window.Baglanti = (function () {
   let tur = null, uid = null, db = null;
 
   const SURUM = "10.12.2"; // Firebase JS SDK (compat), yalnız çevrim içi oda açılınca yüklenir
-  function firebaseHazir() { return !!(window.FIREBASE_AYAR && window.FIREBASE_AYAR.apiKey); }
+  function firebaseHazir() { return !!(window.FIREBASE_AYAR && window.FIREBASE_AYAR.apiKey) && !/[?&]yerelOda/.test(location.search); } // ?yerelOda: sekmeler arası deneme (canlı veritabanına yazmaz)
   function yukle(src) {
     return new Promise((ok, hata) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => hata(new Error("Yüklenemedi: " + src)); document.head.appendChild(s); });
   }
