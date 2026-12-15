@@ -1429,23 +1429,47 @@
       if ($("oynaSag")) { $("oynaSag").onclick = oynaBas; oynaDugmesi($("oynaSag")); }
       return;
     }
-    const t = S.takim;
-    k.innerHTML = '<div class="panel-ust"><div class="secili-serit" id="seciliSerit"></div><button class="panel-boy" id="panelBoy"></button></div>' +
-      '<div class="panel-bas">' + logo(t.logo, t.ad) + '<div><div class="ad">' + kac(t.ad) + '</div><div class="alt">' + t.lig.toUpperCase() + " " + t.sezon +
+    const t = S.takim, kadrom = panelKadrom();
+    // Pick / Kadrom (2026-12-15, kullanıcı: "7 kişi oynarken kendi takımına bakmak zor"): odada panel ya çıkan kadroyu ya kendi beşini gösterir
+    const gor = S.cevrim ? '<div class="secici panel-gor" id="panelGor"><button data-g="pick" class="' + (kadrom ? "" : "aktif") + '">Pick</button><button data-g="kadrom" class="' + (kadrom ? "aktif" : "") + '">Kadrom ' +
+      (5 - bosSayisi(S.taraflar[S.cevrim.ben])) + "/5</button></div>" : "";
+    k.innerHTML = '<div class="panel-ust"><div class="secili-serit" id="seciliSerit"></div><button class="panel-boy" id="panelBoy"></button></div>' + gor +
+      (kadrom ? '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>' : '<div class="panel-bas">' + logo(t.logo, t.ad) + '<div><div class="ad">' + kac(t.ad) + '</div><div class="alt">' + t.lig.toUpperCase() + " " + t.sezon +
       (t.gercek ? (t.devam ? " · şu ana kadar <b>" : " · gerçek <b>") + t.gercek + "</b>" + (t.sira ? " (" + t.sira + ".)" : "") : "") + "</div></div></div>" +
       '<div class="arac"><input id="ara" type="search" placeholder="Oyuncu ara" value="' + kac(S.ara) + '" autocomplete="off"></div>' +
       '<div class="suzgec-satir"><div class="suzgec" id="suzgec">' + (S.sistem === "ao" ? [0, "A", "O"] : [0, 1, 2, 3, 4, 5]).map((m) => '<button data-m="' + m + '" class="' + (S.suzgec === m ? "aktif" : "") + '" title="' +
         (!m ? "Bütün mevkiler" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : MEVKI_AD[m]) + '">' + (!m ? "Tümü" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : m) + "</button>").join("") + "</div>" +
       (ayar.zor ? "" : '<select id="sirala" aria-label="Sırala">' + Object.keys(SIRALAR).map((s) => '<option value="' + s + '"' + (S.sirala === s ? " selected" : "") + ">" + SIRALAR[s] + "</option>").join("") + "</select>") + "</div>" +
-      '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>';
+      '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>');
+    Array.prototype.forEach.call(document.querySelectorAll("#panelGor [data-g]"), (b) => { b.onclick = () => { S.panelGor = b.dataset.g; kadroCiz(); }; });
     $("panelBoy").onclick = () => { yaz("panelBoy", oku("panelBoy", "tam") === "yarim" ? "tam" : "yarim"); yaz("panelVh", 0); S.panelElle = "acik"; panelDurum(); listeCiz(); };
+    if (kadrom) { listeCiz(); return; }
     $("ara").oninput = (e) => { S.ara = e.target.value; listeCiz(); };
     if ($("sirala")) $("sirala").onchange = (e) => { S.sirala = e.target.value; listeCiz(); };
     Array.prototype.forEach.call($("suzgec").children, (b) => { b.onclick = () => { S.suzgec = isNaN(+b.dataset.m) ? b.dataset.m : +b.dataset.m; Array.prototype.forEach.call($("suzgec").children, (x) => x.classList.toggle("aktif", x === b)); listeCiz(); }; });
     listeCiz();
   }
 
+  function panelKadrom() { // sıra sana yeni geldiyse panel Pick'e döner (seçmek için kadro önde); sonra istersen Kadrom'a geçersin
+    if (!S.cevrim) return false;
+    const sira = siradaki(), an = S.takim ? S.takim.id + ":" + sira + ":" + S.tur : "";
+    if (sira === S.cevrim.ben && an !== S.panelAn) S.panelGor = "pick";
+    S.panelAn = an;
+    return S.panelGor === "kadrom";
+  }
+  function kadromCiz(sira) { // odada kendi beşin, panelde liste gibi (yer · oyuncu · takım-sezon · VP)
+    const ben = S.taraflar[S.cevrim.ben], yerler = yerlerOf(ben);
+    $("liste").innerHTML = ben.bes.map((p, i) => p
+      ? '<div class="oy kadrom' + (S.son && S.son.taraf === S.cevrim.ben && S.son.i === i ? " son" : "") + '"><span class="mk">' + yerKisa(yerler[i]) + '</span><div style="min-width:0"><div class="isim">' + kac(p.o.ad) + trRozet(p.o) +
+        '</div><div class="ust">' + kac(p.t.ad) + " " + p.t.sezon + " · " + mevkiUzun(p.o) + "</div>" + (ayar.zor ? "" : '<div class="sayilar">' + sayi1(p.o.sy) + " <span>sy</span> · " + sayi1(p.o.rb) + " <span>rb</span> · " + sayi1(p.o.as) + " <span>as</span></div>") +
+        "</div>" + (ayar.zor ? "" : '<div class="vp"><b>' + sayi1(p.o.vp) + "</b><span>VP</span></div>") + "</div>"
+      : '<div class="oy kadrom bos-yer"><span class="mk">' + yerKisa(yerler[i]) + '</span><div><div class="isim">' + yerAdi(yerler[i]) + '</div><div class="ust">boş</div></div><div></div></div>').join("");
+    $("seciliSerit").innerHTML = '<span class="soluk">' + (sira === S.cevrim.ben ? "Sıra sende" : sira !== null ? "Sıra: " + kac(S.taraflar[sira].ad) : "") + "</span>";
+    $("panelBoy").textContent = oku("panelBoy", "tam") === "yarim" ? "▴ Büyüt" : "▾ Küçült";
+    $("kadroIpucu").innerHTML = trZorunlu(ben) ? "Kalan yerler Türk oyuncu olmalı." : "";
+  }
   function listeCiz() {
+    if (panelKadrom()) { kadromCiz(siradaki()); return; }
     const t = S.takim, zor = ayar.zor, sira = siradaki(), a = aktif();
     const taraf = S.taraflar[a !== null ? a : S.gorunen];
     const ara = S.ara.toLocaleUpperCase("tr").trim();
