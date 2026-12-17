@@ -1320,22 +1320,27 @@
     if (ayar.zor) return "";
     const K = kural(), os = taraf.bes.filter(Boolean).map((p) => p.o);
     const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), say = (f) => os.filter(f).length, en = (k) => os.reduce((a, o) => Math.max(a, o[k] || 0), 0);
-    const cip = (iyi, iyiAd, kotuAd, b, bn) => '<span class="cip ' + (iyi ? "arti" : "eksi") + '">' + (iyi ? "+ " + iyiAd : "− " + kotuAd) + nokta(b, bn) + "</span>";
+    // 2026-12-17 (kullanıcı: "şu kısmı daha güzel yapalım"): düzen kart gibi; artılar ve ihtiyaçlar ayrı satır, başta kaçının
+    // tuttuğu ve küçük ilerleme çubuğu. Tutmayan ✕ ile soluk kırmızı, tutan ✓ ile dolu yeşil (kırmızıdan yeşile dönüş aynı).
+    const kt = (iyi, ad, b, bn) => '<span class="kt ' + (iyi ? "ok" : "yok") + '"><i class="ik">' + (iyi ? "✓" : "✕") + "</i>" + ad + nokta(b, bn) + "</span>";
+    const satir = (ad, sinif, l) => { const n = l.filter((x) => x[0]).length;
+      return '<div class="pano-satir ' + sinif + '"><span class="pano-bas">' + ad + (sinif === "uyari" ? "" : " <b>" + n + "/" + l.length + "</b>" +
+        '<span class="pano-cubuk">' + l.map((x) => '<i class="' + (x[0] ? "dolu" : "") + '"></i>').join("") + "</span>") + "</span>" +
+        '<span class="pano-liste">' + l.map((x) => kt.apply(null, x)).join("") + "</span></div>"; };
     const u3 = os.map((o) => o.u3 || 0).sort((a, b) => b - a), dis = u3.length >= 4 && u3[3] >= K.dis - EPS;
     const disB = !dis ? 0 : u3.length < 5 ? 1 : 1 + (u3[4] >= 0.5 - EPS ? 1 : 0) + (u3[4] >= K.dis - EPS ? 1 : 0);
     const asT = top("as"), stT = top("st"), blM = en("bl"), kul = top("kul"), pay = kul > 0 ? 100 * en("kul") / kul : 0;
-    let h = cip(dis, "Dış şut bol", "Dış şut bol", disB, 3) +
-      cip(basUst(blM, K.pota[0]) > 0, "Pota koruyucu var", "Pota koruyucu var", basUst(blM, K.pota[0]), K.pota[0].length) +
-      cip(basUst(asT, K.as[0]) > 0, "Asist baremi", "Asist baremi", basUst(asT, K.as[0]), K.as[0].length) +
-      cip(basUst(stT, K.st[0]) > 0, "Top çalma baremi", "Top çalma baremi", basUst(stT, K.st[0]), K.st[0].length) +
-      cip(dis || en("u3") >= K.sutor[0][0] - EPS, "Şutör var", "Şutör yok") +
-      cip(blM >= K.potaBos[0][0] - EPS, "Pota korunuyor", "Pota boş") +
-      cip(top("rb") >= K.rb[0][0] - EPS, "Ribaund tamam", "Ribaund alan yok") +
-      cip(asT >= K.asAlt[0][0] - EPS, "Top paylaşımı iyi", "Top paylaşımı zayıf");
-    if (basUst(top("tk"), K.tk[0])) h += cip(false, "", "Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk[0].length);
-    if (basAsiri(kul, K.kul[0])) h += cip(false, "", "Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul[0].length);
-    if (os.length === 5 && basAsiri(pay, K.tekKisi[0])) h += cip(false, "", "Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi[0].length);
-    if (say((o) => o.uz && (o.u3 || 0) < K.boyali - EPS) >= 2) h += cip(false, "", "Boyalı alan kalabalık");
+    const bp = basUst(blM, K.pota[0]), ba = basUst(asT, K.as[0]), bs = basUst(stT, K.st[0]), sutor = dis || en("u3") >= K.sutor[0][0] - EPS;
+    const pota = blM >= K.potaBos[0][0] - EPS, rib = top("rb") >= K.rb[0][0] - EPS, pas = asT >= K.asAlt[0][0] - EPS;
+    const uyari = [];
+    if (basUst(top("tk"), K.tk[0])) uyari.push([false, "Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk[0].length]);
+    if (K.kul && basAsiri(kul, K.kul[0])) uyari.push([false, "Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul[0].length]); // kural tablosunda varsa
+    if (os.length === 5 && basAsiri(pay, K.tekKisi[0])) uyari.push([false, "Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi[0].length]);
+    if (say((o) => o.uz && (o.u3 || 0) < K.boyali - EPS) >= 2) uyari.push([false, "Boyalı alan kalabalık"]);
+    const h = '<div class="pano">' +
+      satir("Artılar", "arti", [[dis, "Dış şut bol", disB, 3], [bp > 0, "Pota koruyucu", bp, K.pota[0].length], [ba > 0, "Asist baremi", ba, K.as[0].length], [bs > 0, "Top çalma", bs, K.st[0].length]]) +
+      satir("İhtiyaçlar", "ihtiyac", [[sutor, sutor ? "Şutör var" : "Şutör yok"], [pota, pota ? "Pota korunuyor" : "Pota boş"], [rib, rib ? "Ribaund tamam" : "Ribaund alan yok"], [pas, pas ? "Paylaşım iyi" : "Paylaşım zayıf"]]) +
+      (uyari.length ? satir("Dikkat", "uyari", uyari) : "") + "</div>";
     return h;
   }
   // odada sırası gelen başka bir oyuncunun baktığı oyuncu (kodu), yoksa null
@@ -1356,13 +1361,13 @@
       // değiştirme hakkı (başka takım / başka sezon, toplam): 2026-11-20 kullanıcı
       (S.cift && S.kaynak === "sabit" ? "" : '<span class="cip ' + (taraf.atlaHak > 0 ? "" : "eksik") + '" title="Başka takım ya da başka sezon, oyun başına toplam 1">Değiştirme hakkı ' + taraf.atlaHak + "</span>") +
       // beşin toplam top kullanımı çipi 2026-11-26'da kaldırıldı (kullanıcı); sınır aşılınca "Top yetmiyor" çipi çıkar
-      canliCipler(taraf) +
       (S.cift && !S.bitti && S.takim && !S.cevriliyor && sira !== null ? '<span class="cip sira">Sıra: ' + kac(S.taraflar[sira].ad) + "</span>" : "") +
       (S.secili ? '<span class="cip sira">Seçili: ' + kac(soyad(S.secili.ad)) + " → sahada bir yere dokun</span>" + '<button class="cip birak" data-birak="1">✕ Vazgeç</button>' : "") +
       (bakan(sira) && S.takim && S.takim.oyuncular.some((x) => x.k === bakan(sira))
         ? '<span class="cip eksik">' + kac(S.taraflar[sira].ad) + " bakıyor: " + kac(soyad(S.takim.oyuncular.filter((x) => x.k === bakan(sira))[0].ad)) + "</span>" : "") +
       (S.cevrim && S.odaSkor.some((x) => x > 0) ? '<span class="cip">Oda: ' + (S.grup ? S.taraflar.map((t, i) => kac(t.ad) + " " + S.odaSkor[i]).join(" · ") : S.odaSkor[0] + "-" + S.odaSkor[1]) + "</span>" : "") +
-      (S.cevrim && !S.bitti && hepsiDolu() ? hazirCipi() : "");
+      (S.cevrim && !S.bitti && hepsiDolu() ? hazirCipi() : "") +
+      canliCipler(taraf); // kural panosu en altta, tam satır
     Array.prototype.forEach.call(document.querySelectorAll("[data-birak]"), (b) => { b.onclick = secimiBirak; });
     dizCiz(taraf);
     const dolu = hepsiDolu(), sabit = S.cift && S.kaynak === "sabit";
@@ -1382,7 +1387,22 @@
     $("atlaSezon").title = S.takim && !baskaSezonVar() ? "Bu kulübün başka sezonu yok" : "Oyun başına 1 değiştirme hakkı (takım ya da sezon)" + (S.cift && !S.grup ? ", yalnız turun ilk seçimini yapan" : "");
     $("atlaTakim").title = S.takim && !baskaTakimVar() ? "Bu sezonun başka takımı kalmadı" : "Aynı sezondan başka bir kulüp · oyun başına 1 değiştirme hakkı (takım ya da sezon)" + (S.cift && !S.grup ? ", yalnız turun ilk seçimini yapan" : "");
     $("atlaTakim").classList.toggle("gizli", S.cift && S.kaynak === "sabit"); $("atlaSezon").classList.toggle("gizli", S.cift && S.kaynak === "sabit");
-    if (S.cift) { // sahada görünmeyen öbür beş: dokununca sahaya gelir
+    $("yzBes").classList.toggle("gizli", !S.cift || S.grup); $("grupBesler").classList.toggle("gizli", !S.grup);
+    if (S.grup) { // 2026-12-17 (kullanıcı: "grup oyununda bütün takımlar görünsün"): sahada olmayan her beş ayrı kart; dokununca sahaya gelir
+      const sira = siradaki();
+      $("grupBesler").innerHTML = S.taraflar.map((ot, o) => {
+        if (o === g) return "";
+        const yerler = yerlerOf(ot), n = 5 - bosSayisi(ot), siraBunda = !S.bitti && sira === o;
+        return '<button class="yz-bes' + (siraBunda ? " sirada" : "") + '" data-o="' + o + '" title="Sahada bu beşi göster"><h3><b>' + kac(S.cevrim && o === S.cevrim.ben ? "Senin beşin" : ot.ad) +
+          '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + "</b><span>sahada göster</span></h3>" +
+          '<div class="mini">' + ot.bes.map((p, i) => p
+            ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-ad">' + adEtiketi(p.o.ad) + "</span></div>"
+            : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("") + "</div></button>";
+      }).join("");
+      Array.prototype.forEach.call($("grupBesler").querySelectorAll("[data-o]"), (b) => {
+        b.onclick = () => { tutmayiBitir(); gorunenYap(+b.dataset.o); ustCiz(); sahaCiz(); panelDurum(); };
+      });
+    } else if (S.cift) { // sahada görünmeyen öbür beş: dokununca sahaya gelir
       const o = S.grup ? (g + 1) % S.taraflar.length : 1 - g, ot = S.taraflar[o], yerler = yerlerOf(ot); // grupta sıradaki oyuncu, dokundukça döner
       $("digerAd").textContent = ot.ad === "Sen" ? "Senin beşin" : ot.ad;
       $("yzEtiket").textContent = (ot.yz ? YZ_AD[S.zorluk] + " · " : "") + "sahada göster";
