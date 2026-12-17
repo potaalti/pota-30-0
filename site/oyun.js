@@ -1047,7 +1047,8 @@
   function oynaDugmesi(b) {
     if (!b) return;
     const ben = S.cevrim ? S.taraflar[S.cevrim.ben] : null;
-    b.textContent = !ben ? "Sezonu oyna ▶" : ben.hazir ? bekleyenler() + " bekleniyor…" : "Hazır ✓";
+    const kalan = ben && S.taraflar.length > 2 ? cogunluk() - S.taraflar.filter((t) => t.hazir).length : 0;
+    b.textContent = !ben ? "Sezonu oyna ▶" : ben.hazir ? (kalan > 0 ? (kalan === 1 ? "Bir" : kalan) + " kişi daha bekleniyor…" : bekleyenler() + " bekleniyor…") : "Hazır ✓";
     b.disabled = !!(ben && ben.hazir);
   }
   function sezonuOyna(hemen) {
@@ -1856,7 +1857,7 @@
       if (S.grup) S.takim = null; // grupta kadro yalnız çevirenin: sıradaki kendi çarkını çevirir
       if (siradaki() === null) { S.tur++; S.turdaSecen = []; if (S.kaynak !== "sabit") S.takim = null; }
     } else if (h.tip === "diz") {
-      if (DZ()[h.d] && S.taraflar[h.kim]) S.taraflar[h.kim].dizilis = h.d;
+      if (DZ()[h.d] && S.taraflar[h.kim] && !S.taraflar[h.kim].hazir) S.taraflar[h.kim].dizilis = h.d; // kilitli beşin dizilişi değişmez
     } else if (h.tip === "yer") { // "Hazır" dedikten sonra iki telefonda da yok sayılır
       const t = S.taraflar[h.kim], a = +h.a, b = +h.b;
       if (t && !t.hazir && a >= 0 && a < 5 && b >= 0 && b < 5 && a !== b && t.bes[a]) yerDegistir(h.kim, a, b);
@@ -1865,7 +1866,8 @@
       if (!t || t.hazir || !hepsiDolu()) return;
       t.hazir = true;
       if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(t.ad + " hazır");
-      if (S.taraflar.every((x) => x.hazir)) odaSkorla();
+      // 2026-12-18 (kullanıcı): çoğunluk "Hazır" deyince sezon oynanır (3'te 2); kalanların beşi olduğu gibi kilitlenir
+      if (S.taraflar.filter((x) => x.hazir).length >= cogunluk()) { S.taraflar.forEach((x) => { x.hazir = true; }); odaSkorla(); }
     } else if (h.tip === "yeni") { // aynı odada yeni oyun: 2026-12-18 (kullanıcı) çoğunluk "hazır" deyince başlar (3'te 2, 5'te 3); çift basış tek sayılır
       if (!hepsiDolu() || !S.taraflar[h.kim] || S.yeniHazir[h.kim]) return;
       odaSkorla(); // "Hazır"dan önceki odalarda sezon beşler dolunca oynanırdı: skor burada işlenir (yeni odada zaten işlenmiştir)
