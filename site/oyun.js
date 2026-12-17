@@ -1763,7 +1763,9 @@
     if (!oda || !S.cevrim) return;
     const o = oda.oyuncular || {};
     S.taraflar.forEach((t, i) => { if (o[i]) t.ad = o[i].ad; });
+    const onceki = S.katilan || [];
     S.katilan = S.taraflar.map((t, i) => !!o[i]);
+    if (S.grup && !S.basladi && !S.cevrim.toplu) S.katilan.forEach((v, i) => { if (v && !onceki[i] && i !== S.cevrim.ben && !S.katilan.every(Boolean)) toast(S.taraflar[i].ad + " odaya katıldı"); });
     S.bakiyor = {}; S.taraflar.forEach((t, i) => { S.bakiyor[i] = (o[i] && o[i].bakiyor) || null; });
     const digerler = S.taraflar.map((t, i) => o[i]).filter((x, i) => x && i !== S.cevrim.ben);
     surumDenetle(S.grup ? digerler.filter((x) => x.surum !== SURUM)[0] || digerler[0] : o[1 - S.cevrim.ben], oda.ayar);
@@ -1874,6 +1876,13 @@
     makaraCiz(S.kaynak === "sabit" ? S.sabit : null);
     kuralYaz();
   }
+  // Grup odası bekleme listesi (2026-12-17, kullanıcı: "grup kurduğumda kim katıldı katılmadı göremiyorum"): her koltuk bir satır
+  function koltuklarCiz() {
+    const k = S.katilan || [], gelen = k.filter(Boolean).length;
+    return '<div class="koltuklar"><div class="koltuk-bas">Gelenler <b>' + gelen + " / " + S.taraflar.length + "</b></div>" +
+      S.taraflar.map((t, i) => '<div class="koltuk' + (k[i] ? "" : " koltuk-bos") + '"><span class="no">' + (i + 1) + '</span><span class="ad">' +
+        (k[i] ? kac(t.ad) + (i === S.cevrim.ben ? " <small>(sen)</small>" : "") : "Boş koltuk") + '</span><span class="durum">' + (k[i] ? "✓ geldi" : "bekleniyor…") + "</span></div>").join("") + "</div>";
+  }
   function beklemeCiz() {
     const kod = S.cevrim.kod, adres = odaAdresi(kod);
     $("kadro").innerHTML = '<div class="kurulum"><h3>Oda ' + kod + "</h3>" +
@@ -1881,7 +1890,7 @@
       '<div class="bos" style="padding:18px 0"><div class="buyuk" style="letter-spacing:6px">' + kod + "</div></div>" +
       '<input readonly value="' + kac(adres) + '" id="odaAdres" onclick="this.select()">' +
       '<div class="dugmeler"><button class="ana-btn" id="paylasOda">Bağlantıyı paylaş</button><button class="ana-btn ikincil" id="odadanCik">Vazgeç</button></div>' +
-      '<div class="ipucu">' + (S.grup ? "Gelenler (" + (S.katilan || []).filter(Boolean).length + "/" + S.taraflar.length + "): " + kac(S.taraflar.filter((t, i) => (S.katilan || [])[i]).map((t) => t.ad).join(", ")) : "Rakip bekleniyor…") + "</div></div>";
+      (S.grup ? koltuklarCiz() : '<div class="ipucu">Rakip bekleniyor…</div>') + "</div>";
     $("paylasOda").onclick = () => {
       const metin = "Pota Altı " + S.veri.mac + "-0: beş kurma kapışması. Odaya katıl: " + adres;
       if (navigator.share) navigator.share({ title: "Pota Altı " + S.veri.mac + "-0", text: metin, url: adres }).catch(() => {});
