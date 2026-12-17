@@ -1126,10 +1126,11 @@
       const sira = ligSiralama(sonuclar), ben = S.cevrim ? S.cevrim.ben : 0, ligSira = (j) => lig.tablo.indexOf(lig.takimlar[j]) + 1;
       const ar = sonuclar.map((r, j) => { let g = 0, m = 0; lig.aradaki.forEach((x) => { if (x.ev === j) { if (x.a > x.b) g++; else m++; } else if (x.dp === j) { if (x.b > x.a) g++; else m++; } }); return g + "-" + m; });
       html = '<div class="seri grup-sonuc">' + kac(a[sira[0]]) + (sira[0] === ben ? " · kazandın" : " kazandı") +
-        '<div class="yatay"><table class="grup-tablo"><thead><tr><th>#</th><th>Oyuncu</th><th>Sonuç</th><th>Normal sezon</th><th>Aranızda</th>' + (S.cevrim ? "<th>Oda</th>" : "") + "</tr></thead><tbody>" +
+        '<div class="yatay"><table class="grup-tablo"><thead><tr><th>#</th><th>Oyuncu</th><th>Sonuç</th><th>Normal sezon</th><th>Aranızda</th>' + "</tr></thead><tbody>" +
         sira.map((j, k) => '<tr class="' + (j === ben ? "biz" : "") + '"><td>' + (k + 1) + "</td><td>" + kac(a[j]) + "</td><td>" + kac(sonuclar[j].lig.soz) + "</td><td>" + sonuclar[j].g + "-" + (n - sonuclar[j].g) + " (" + ligSira(j) + ".)</td><td>" + ar[j] + "</td>" +
-          (S.cevrim ? "<td>" + S.odaSkor[j] + "</td>" : "") + "</tr>").join("") + "</tbody></table></div>" +
+          "</tr>").join("") + "</tbody></table></div>" +
         "<small>Aranızdaki maçlar herkesle iç saha ve deplasman · " + (S.oyunNo + 1) + ". oyun</small></div>";
+      html += odaTablosu();
       html += '<div class="iki grup">' + sonuclar.map((r, j) => "<div>" + skorbord(r, j) + "</div>").join("") + "</div>";
       html += ozet(sonuclar[ben]) + poAgac + ligTablo +
         sonuclar.map((r, j) => '<details class="dokum-kap"' + (j === ben ? " open" : "") + "><summary>" + kac(r.taraf.ad) + ": beşi</summary>" + satirlar(r) + "</details>" + macListesi(r) + dokum(r)).join("");
@@ -1159,7 +1160,7 @@
     html += rekorKarti();
     html += '<div class="dugmeler"><button class="ana-btn ikincil" id="paylas">Görseli paylaş</button>' +
       (ayar.mod === "gunluk" ? '<button class="ana-btn" id="serbeste">Serbest oyna</button>'
-        : S.cevrim ? '<button class="ana-btn" id="rovans">Rövanş (aynı oda)</button><button class="ana-btn ikincil" id="tekrar">Odadan çık</button>'
+        : S.cevrim ? '<button class="ana-btn" id="rovans">Yeni oyuna hazırım</button><button class="ana-btn ikincil" id="tekrar">Odadan çık</button><div class="ipucu yeni-durum" id="yeniDurum"></div>'
         : '<button class="ana-btn" id="tekrar">Yeni oyun</button>') + "</div>"; // sonuçtaki uzun "Güç: …" açıklaması 2026-11-27'de kaldırıldı (kullanıcı)
     el.innerHTML = html;
     if (!el.kimDinle) { // artı/eksi çipine dokununca satırın altında oyuncular açılır, aynı çipe yeniden dokununca kapanır
@@ -1193,7 +1194,8 @@
     $("paylas").onclick = () => paylas(sonuclar, sr);
     if ($("tekrar")) $("tekrar").onclick = () => { if (S.cevrim) odadanCik(); yeniOyun(); window.scrollTo({ top: 0, behavior: "smooth" }); };
     if ($("serbeste")) $("serbeste").onclick = () => ayarla("mod", "serbest");
-    if ($("rovans")) $("rovans").onclick = () => { $("rovans").disabled = true; hamleGonder({ tip: "yeni", kim: S.cevrim.ben }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    if ($("rovans")) $("rovans").onclick = () => { $("rovans").disabled = true; hamleGonder({ tip: "yeni", kim: S.cevrim.ben }); };
+    yeniDurumCiz();
     if (!hemen) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
   }
 
@@ -1365,7 +1367,7 @@
       (S.secili ? '<span class="cip sira">Seçili: ' + kac(soyad(S.secili.ad)) + " → sahada bir yere dokun</span>" + '<button class="cip birak" data-birak="1">✕ Vazgeç</button>' : "") +
       (bakan(sira) && S.takim && S.takim.oyuncular.some((x) => x.k === bakan(sira))
         ? '<span class="cip eksik">' + kac(S.taraflar[sira].ad) + " bakıyor: " + kac(soyad(S.takim.oyuncular.filter((x) => x.k === bakan(sira))[0].ad)) + "</span>" : "") +
-      (S.cevrim && S.odaSkor.some((x) => x > 0) ? '<span class="cip">Oda: ' + (S.grup ? S.taraflar.map((t, i) => kac(t.ad) + " " + S.odaSkor[i]).join(" · ") : S.odaSkor[0] + "-" + S.odaSkor[1]) + "</span>" : "") +
+      (S.cevrim && S.odaSkor.some((x) => x > 0) ? '<span class="cip">' + (S.oyunNo + 1) + ". oyun · Oda: " + (S.grup ? S.taraflar.map((t, i) => kac(t.ad) + " " + S.odaSkor[i]).join(" · ") : S.odaSkor[0] + "-" + S.odaSkor[1]) + "</span>" : "") +
       (S.cevrim && !S.bitti && hepsiDolu() ? hazirCipi() : "") +
       canliCipler(taraf); // kural panosu en altta, tam satır
     Array.prototype.forEach.call(document.querySelectorAll("[data-birak]"), (b) => { b.onclick = secimiBirak; });
@@ -1699,7 +1701,7 @@
     S.kulup = kulupGecerli(ayar.lig, +oda.ayar.kulup || 0, S.donem); // eski odalarda yok: bütün kulüpler
     donemCiz(); kulupCiz(); kuralYaz();
     S.cevrim = { kod: kod, ben: ben, uid: b.uid, islenen: {}, kuyruk: [], kapat: null, toplu: true, yeniIstek: null, tohumKok: oda.ayar.tohum };
-    S.oyunNo = 0; S.odaSkor = S.taraflar.map(() => 0); S.skorlu = false; S.bakiyor = {};
+    S.oyunNo = 0; S.odaSkor = S.taraflar.map(() => 0); S.odaSira = []; S.yeniHazir = {}; S.skorlu = false; S.bakiyor = {};
     S.gorunen = ben;
     if (S.kaynak === "sabit") {
       const t = S.veri.takimlar.filter((x) => x.id === oda.ayar.sabit)[0];
@@ -1864,12 +1866,39 @@
       t.hazir = true;
       if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(t.ad + " hazır");
       if (S.taraflar.every((x) => x.hazir)) odaSkorla();
-    } else if (h.tip === "yeni") { // rövanş: aynı odada yeni oyun (yalnız bitmiş oyundan sonra; çift basış tek sayılır)
-      if (!hepsiDolu()) return;
+    } else if (h.tip === "yeni") { // aynı odada yeni oyun: 2026-12-18 (kullanıcı) çoğunluk "hazır" deyince başlar (3'te 2, 5'te 3); çift basış tek sayılır
+      if (!hepsiDolu() || !S.taraflar[h.kim] || S.yeniHazir[h.kim]) return;
       odaSkorla(); // "Hazır"dan önceki odalarda sezon beşler dolunca oynanırdı: skor burada işlenir (yeni odada zaten işlenmiştir)
-      oyunSifirla();
-      if (!S.cevrim.toplu) toast("Rövanş başladı: oyun " + (S.oyunNo + 1));
+      S.yeniHazir[h.kim] = true;
+      if (S.taraflar.filter((t, i) => S.yeniHazir[i]).length >= cogunluk()) {
+        oyunSifirla();
+        if (!S.cevrim.toplu) toast("Çoğunluk hazır: " + (S.oyunNo + 1) + ". oyun başladı");
+      } else {
+        if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(S.taraflar[h.kim].ad + " yeni oyuna hazır");
+        yeniDurumCiz();
+      }
     }
+  }
+  // oda sıralaması (2026-12-17, kullanıcı): her oyunun 1.-N. sırası tutulur; madalya tablosu gibi önce birincilik, eşitse ikincilik… sayısı
+  function odaTablosu() {
+    if (!S.cevrim || !S.odaSira || !S.odaSira.length) return "";
+    const n = S.taraflar.length, ben = S.cevrim.ben;
+    const yer = S.taraflar.map((t, i) => S.odaSira.map((sira) => sira.indexOf(i) + 1));
+    const say = yer.map((l) => Array.from({ length: n }, (x, k) => l.filter((v) => v === k + 1).length));
+    const dizi = S.taraflar.map((t, i) => i).sort((a, b) => { for (let k = 0; k < n; k++) if (say[b][k] !== say[a][k]) return say[b][k] - say[a][k]; return a - b; });
+    return '<div class="oda-tablo"><h3>Oda sıralaması <span>' + S.odaSira.length + " oyun</span></h3>" +
+      '<div class="yatay"><table class="grup-tablo"><thead><tr><th>#</th><th>Oyuncu</th>' + say[0].map((x, k) => "<th>" + (k + 1) + ".</th>").join("") + "<th>Oyun oyun</th></tr></thead><tbody>" +
+      dizi.map((i, k) => '<tr class="' + (i === ben ? "biz" : "") + '"><td>' + (k + 1) + "</td><td>" + kac(S.taraflar[i].ad) + "</td>" +
+        say[i].map((v) => "<td>" + (v || '<span class="soluk">·</span>') + "</td>").join("") + '<td class="oyun-oyun">' + yer[i].join(" · ") + "</td></tr>").join("") +
+      "</tbody></table></div></div>";
+  }
+  function cogunluk() { return Math.floor(S.taraflar.length / 2) + 1; } // yarıdan fazlası: 2'de 2, 3'te 2, 5'te 3, 8'de 5
+  function yeniDurumCiz() { // sonuç ekranında "yeni oyuna hazır" düğmesi ve bekleme satırı
+    if (!S.cevrim || !S.yeniHazir) return;
+    const hazir = S.taraflar.filter((t, i) => S.yeniHazir[i]).length;
+    const b = $("rovans"), d = $("yeniDurum");
+    if (b) { const ben = !!S.yeniHazir[S.cevrim.ben]; b.disabled = ben; b.textContent = ben ? "Hazırsın · bekleniyor" : (S.oyunNo + 2) + ". oyuna hazırım"; }
+    if (d) d.innerHTML = (hazir ? "Hazır: <b>" + hazir + "/" + S.taraflar.length + "</b> · " : "") + cogunluk() + " kişi hazır deyince " + (S.oyunNo + 2) + ". oyun başlar";
   }
   // oyun bitti: oda skoruna işle (ortak tohumdan, iki tarafta aynı; "Hazır"dan sonra yerler değişmez)
   function odaSkorla() {
@@ -1877,12 +1906,13 @@
     S.skorlu = true;
     if (ligModu()) {
       const hs = S.taraflar.map((t) => hesap(t)), lg = ligSezonu(hs);
-      S.odaSkor[ligKazanani(S.taraflar.map((t, j) => ({ lig: ligDurumu(lg.takimlar[j], lg.tablo), g: lg.maclar[j].filter((x) => x.g).length })))]++;
-    } else { const sr = seri(hesap(S.taraflar[0]), hesap(S.taraflar[1])); S.odaSkor[sr.a > sr.b ? 0 : 1]++; }
+      const sira = ligSiralama(S.taraflar.map((t, j) => ({ lig: ligDurumu(lg.takimlar[j], lg.tablo), g: lg.maclar[j].filter((x) => x.g).length })));
+      S.odaSkor[sira[0]]++; S.odaSira.push(sira);
+    } else { const sr = seri(hesap(S.taraflar[0]), hesap(S.taraflar[1])), k = sr.a > sr.b ? 0 : 1; S.odaSkor[k]++; S.odaSira.push([k, 1 - k]); }
   }
   function oyunSifirla() {
     tutmayiBitir();
-    S.oyunNo++; S.skorlu = false;
+    S.oyunNo++; S.skorlu = false; S.yeniHazir = {};
     S.tohum = S.cevrim.tohumKok + ":" + S.oyunNo;
     S.taraflar.forEach((t) => { t.bes = [null, null, null, null, null]; t.atlaHak = 1; t.hazir = false; });
     S.alinan = {}; S.cekilen = {}; S.tur = 0; S.turdaSecen = []; S.son = null; S.secili = null; S.bitti = false;
