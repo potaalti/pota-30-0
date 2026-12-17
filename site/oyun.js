@@ -1278,7 +1278,7 @@
     if (S.tasi && (S.tasi.g !== g || !duzenlenebilir(g) || !taraf.bes[S.tasi.i])) S.tasi = null;
     const tasi = S.tasi ? S.tasi.i : null, tasinan = tasi !== null ? taraf.bes[tasi] : null, tasinir = duzenlenebilir(g);
     $("sahaBaslik").innerHTML = S.cift
-      ? kac(taraf.ad === "Sen" ? "Senin beşin" : taraf.ad + (taraf.yz ? " · beşi" : " · beşi")) + "<span>" +
+      ? "<b>" + kac(taraf.ad === "Sen" ? "Senin beşin" : taraf.ad + (taraf.yz ? " · beşi" : " · beşi")) + hakRozet(taraf) + "</b><span>" +
         (S.bitti ? "" : S.tut && taraf.yz ? "seçimini yaptı" : sira === g && S.takim && !S.cevriliyor ? (taraf.yz ? "düşünüyor…" : "sıra burada") : "") + "</span>"
       : "";
     const rakipMi = S.cift && (taraf.yz || (S.grup ? !!S.cevrim && g !== S.cevrim.ben : S.iki && g === 1));
@@ -1348,6 +1348,11 @@
   }
   // odada sırası gelen başka bir oyuncunun baktığı oyuncu (kodu), yoksa null
   function bakan(sira) { return S.cevrim && sira !== null && sira !== S.cevrim.ben ? (S.bakiyor || {})[sira] || null : null; }
+  // 2026-12-18 (kullanıcı): her takımın değiştirme hakkı (başka takım / başka sezon) kaldı mı, kartta ve saha başlığında
+  function hakRozet(t) {
+    if (!S.cift || S.kaynak === "sabit" || S.bitti || !t) return "";
+    return '<i class="hak ' + (t.atlaHak > 0 ? "var" : "yok") + '" title="Başka takım ya da başka sezon, oyun başına 1">Değiştirme ' + (t.atlaHak > 0 ? "✓" : "✕") + "</i>";
+  }
   function hazirCipi() {
     const d = S.taraflar.filter((t, i) => i !== S.cevrim.ben), h = d.filter((t) => t.hazir);
     if (!h.length) return "";
@@ -1397,7 +1402,7 @@
         // 2026-12-18 (kullanıcı): sahadaki beş de listede, kaç kişi varsa o kadar kart
         const yerler = yerlerOf(ot), n = 5 - bosSayisi(ot), siraBunda = !S.bitti && sira === o, sahada = o === g;
         return '<button class="yz-bes' + (siraBunda ? " sirada" : "") + (sahada ? " gorunen" : "") + '" data-o="' + o + '" title="' + (sahada ? "Bu beş sahada" : "Sahada bu beşi göster") + '"><h3><b>' + kac(S.cevrim && o === S.cevrim.ben ? "Senin beşin" : ot.ad) +
-          '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + "</b><span>" + (sahada ? "● sahada" : "sahada göster") + "</span></h3>" +
+          '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + hakRozet(ot) + "</b><span>" + (sahada ? "● sahada" : "sahada göster") + "</span></h3>" +
           '<div class="mini">' + ot.bes.map((p, i) => p
             ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-isim">' + adEtiketi(p.o.ad) + "</span></div>"
             : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("") + "</div></button>";
