@@ -1393,10 +1393,10 @@
     if (S.grup) { // 2026-12-17 (kullanıcı: "grup oyununda bütün takımlar görünsün"): sahada olmayan her beş ayrı kart; dokununca sahaya gelir
       const sira = siradaki();
       $("grupBesler").innerHTML = S.taraflar.map((ot, o) => {
-        if (o === g) return "";
-        const yerler = yerlerOf(ot), n = 5 - bosSayisi(ot), siraBunda = !S.bitti && sira === o;
-        return '<button class="yz-bes' + (siraBunda ? " sirada" : "") + '" data-o="' + o + '" title="Sahada bu beşi göster"><h3><b>' + kac(S.cevrim && o === S.cevrim.ben ? "Senin beşin" : ot.ad) +
-          '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + "</b><span>sahada göster</span></h3>" +
+        // 2026-12-18 (kullanıcı): sahadaki beş de listede, kaç kişi varsa o kadar kart
+        const yerler = yerlerOf(ot), n = 5 - bosSayisi(ot), siraBunda = !S.bitti && sira === o, sahada = o === g;
+        return '<button class="yz-bes' + (siraBunda ? " sirada" : "") + (sahada ? " gorunen" : "") + '" data-o="' + o + '" title="' + (sahada ? "Bu beş sahada" : "Sahada bu beşi göster") + '"><h3><b>' + kac(S.cevrim && o === S.cevrim.ben ? "Senin beşin" : ot.ad) +
+          '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + "</b><span>" + (sahada ? "● sahada" : "sahada göster") + "</span></h3>" +
           '<div class="mini">' + ot.bes.map((p, i) => p
             ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-isim">' + adEtiketi(p.o.ad) + "</span></div>"
             : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("") + "</div></button>";
