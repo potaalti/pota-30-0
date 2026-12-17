@@ -1067,7 +1067,7 @@
         "</td><td>" + isaretli((x.at - x.ye) / (x.g + x.m)) + "</td></tr>").join("") + "</tbody></table></div></details>";
     // play-off ağacı: çeyrek final → yarı final → final → şampiyon (telefonda yatay kayar)
     const poSatir = (y, skor, kazandi) => '<div class="po-satir' + (kazandi ? " kazandi" : "") + (y.biz ? " biz" : "") + '"><span class="po-tohum">' + (lig.tablo.indexOf(y) + 1) + "</span>" +
-      logo(y.logo, y.ad) + '<span class="po-ad">' + kac(y.ad) + (y.sezon ? "<small>" + kac(y.sezon) + "</small>" : "") + '</span><b class="po-skor">' + skor + "</b></div>";
+      logo(y.logo, y.ad) + '<span class="po-isim">' + kac(y.ad) + (y.sezon ? "<small>" + kac(y.sezon) + "</small>" : "") + '</span><b class="po-skor">' + skor + "</b></div>";
     const poAgac = !lig ? "" : '<details class="dokum-kap" open><summary>play-off</summary><div class="yatay"><div class="po-agac">' +
       lig.po.turlar.map((tur) => '<div class="po-tur"><div class="po-baslik">' + tur.ad + "<small>" + (tur.ad === "Final" ? "7 maç, 4 alan" : "5 maç, 3 alan") + '</small></div><div class="po-kartlar">' +
         tur.seriler.map((x) => '<div class="po-kart' + (x.ust.biz || x.alt.biz ? " biz" : "") + '">' + poSatir(x.ust, x.u, x.kazanan === x.ust) + poSatir(x.alt, x.a, x.kazanan === x.alt) +
@@ -1396,7 +1396,7 @@
         return '<button class="yz-bes' + (siraBunda ? " sirada" : "") + '" data-o="' + o + '" title="Sahada bu beşi göster"><h3><b>' + kac(S.cevrim && o === S.cevrim.ben ? "Senin beşin" : ot.ad) +
           '<span class="sayi">' + n + "/5</span>" + (siraBunda ? '<span class="sira-rozet">sırada</span>' : "") + "</b><span>sahada göster</span></h3>" +
           '<div class="mini">' + ot.bes.map((p, i) => p
-            ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-ad">' + adEtiketi(p.o.ad) + "</span></div>"
+            ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-isim">' + adEtiketi(p.o.ad) + "</span></div>"
             : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("") + "</div></button>";
       }).join("");
       Array.prototype.forEach.call($("grupBesler").querySelectorAll("[data-o]"), (b) => {
@@ -1407,7 +1407,7 @@
       $("digerAd").textContent = ot.ad === "Sen" ? "Senin beşin" : ot.ad;
       $("yzEtiket").textContent = (ot.yz ? YZ_AD[S.zorluk] + " · " : "") + "sahada göster";
       $("yzMini").innerHTML = ot.bes.map((p, i) => p
-        ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-ad">' + adEtiketi(p.o.ad) + "</span>" + "</div>"
+        ? '<div class="' + (S.son && S.son.taraf === o && S.son.i === i && !S.bitti ? "son" : "") + '" title="' + kac(p.o.ad + " · " + p.t.ad + " " + p.t.sezon) + '">' + logo(p.t.logo, p.t.ad) + '<span class="mini-isim">' + adEtiketi(p.o.ad) + "</span>" + "</div>"
         : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("");
     }
   }
@@ -1454,7 +1454,7 @@
     const gor = S.cevrim ? '<div class="secici panel-gor" id="panelGor"><button data-g="pick" class="' + (kadrom ? "" : "aktif") + '">Pick</button><button data-g="kadrom" class="' + (kadrom ? "aktif" : "") + '">Kadrom ' +
       (5 - bosSayisi(S.taraflar[S.cevrim.ben])) + "/5</button></div>" : "";
     k.innerHTML = '<div class="panel-ust"><div class="secili-serit" id="seciliSerit"></div><button class="panel-boy" id="panelBoy"></button></div>' + gor +
-      (kadrom ? '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>' : '<div class="panel-bas">' + logo(t.logo, t.ad) + '<div><div class="ad">' + kac(t.ad) + '</div><div class="alt">' + t.lig.toUpperCase() + " " + t.sezon +
+      (kadrom ? '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>' : '<div class="panel-bas">' + logo(t.logo, t.ad) + '<div><div class="adi">' + kac(t.ad) + '</div><div class="alt">' + t.lig.toUpperCase() + " " + t.sezon +
       (t.gercek ? (t.devam ? " · şu ana kadar <b>" : " · gerçek <b>") + t.gercek + "</b>" + (t.sira ? " (" + t.sira + ".)" : "") : "") + "</div></div></div>" +
       '<div class="arac"><input id="ara" type="search" placeholder="Oyuncu ara" value="' + kac(S.ara) + '" autocomplete="off"></div>' +
       '<div class="suzgec-satir"><div class="suzgec" id="suzgec">' + (S.sistem === "ao" ? [0, "A", "O"] : [0, 1, 2, 3, 4, 5]).map((m) => '<button data-m="' + m + '" class="' + (S.suzgec === m ? "aktif" : "") + '" title="' +
@@ -1900,7 +1900,7 @@
   function koltuklarCiz() {
     const k = S.katilan || [], gelen = k.filter(Boolean).length;
     return '<div class="koltuklar"><div class="koltuk-bas">Gelenler <b>' + gelen + " / " + S.taraflar.length + "</b></div>" +
-      S.taraflar.map((t, i) => '<div class="koltuk' + (k[i] ? "" : " koltuk-bos") + '"><span class="no">' + (i + 1) + '</span><span class="ad">' +
+      S.taraflar.map((t, i) => '<div class="koltuk' + (k[i] ? "" : " koltuk-bos") + '"><span class="no">' + (i + 1) + '</span><span class="adi">' +
         (k[i] ? kac(t.ad) + (i === S.cevrim.ben ? " <small>(sen)</small>" : "") : "Boş koltuk") + '</span><span class="durum">' + (k[i] ? "✓ geldi" : "bekleniyor…") + "</span></div>").join("") + "</div>";
   }
   function beklemeCiz() {
