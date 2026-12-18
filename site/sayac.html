@@ -376,8 +376,15 @@ details[open]>summary::before{content:"▾ "}
   }
 
   // ---- kural sayımı: gerçek oyunlarda kurulan beşlerin yüzde kaçında hangi kural, hangi basamakta tuttu ----
+  // 2026-12-18 (kullanıcı: "BSL'yi de sıfırlamışsın"): yk3'te BSL'nin kural eşikleri değişmedi (yalnız Top yetmiyor kalktı), kural sayımı
+  // önceki dönemle birlikte. TBL'de eşikler değiştiği için yalnız yeni dönem. Sonuçlar ve güç iki ligde de ayrı (top kullanımı güce girdi).
+  const KURAL_ONCEKIYLE = { bsl: true };
   function kuralKarti(ic) {
     const t = topla(milatGunleri().sonra);
+    if (MILAT.onceId) {
+      const t0 = topla(milatListe((veri && veri.m && veri.m[MILAT.onceId]) || {}));
+      Object.entries(t0.kr).forEach(([k, v]) => { if (KURAL_ONCEKIYLE[k.split("_")[0]]) t.kr[k] = (t.kr[k] || 0) + v; });
+    }
     const kart = el("div", { class: "kart" }, el("h2", {}, "Kurallar", el("small", {}, MILAT.ad.toLocaleLowerCase("tr") + " sonrası · kurulan beşlerin yüzde kaçında tuttu")));
     ic.append(kart);
     const ligler = ["bsl", "tbl"].filter((lg) => t.kr[lg + "_bes"]);
@@ -387,7 +394,7 @@ details[open]>summary::before{content:"▾ "}
       const bes = t.kr[lg + "_bes"];
       let an = 0, at = 0;
       Object.entries(t.kr).forEach(([k, v]) => { const m = k.match(new RegExp("^" + lg + "_arti_(\\d+)$")); if (m) { an += v; at += v * +m[1]; } });
-      const sut = el("div", {}, el("h3", {}, LIG_AD[lg], el("small", {}, bicim(bes) + " beş" + (an ? " · beş başına " + ondalik(at / an) + " artı" : ""))));
+      const sut = el("div", {}, el("h3", {}, LIG_AD[lg], el("small", {}, bicim(bes) + " beş" + (an ? " · beş başına " + ondalik(at / an) + " artı" : "") + (KURAL_ONCEKIYLE[lg] && MILAT.onceGun ? " · " + gunEtiket(MILAT.onceGun) + " – bugün" : ""))));
       KURAL_GRUP.forEach(([grup, kurallar]) => {
         sut.append(el("div", { class: "kgrup" }, grup));
         kurallar.forEach(([kod, ad, arti]) => {
@@ -401,7 +408,7 @@ details[open]>summary::before{content:"▾ "}
       kap.append(sut);
     });
     kart.append(kap);
-    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Çubuk: kuralın tuttuğu beşlerin payı; koyu 1. basamak, açıldıkça 2. ve 3. basamak (üstüne gelince basamak basamak). Kurulan her beş bir kez sayılır; sayım yalnız yeni kurallarla oynanan sezonlardan."));
+    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Çubuk: kuralın tuttuğu beşlerin payı; koyu 1. basamak, açıldıkça 2. ve 3. basamak (üstüne gelince basamak basamak). Kurulan her beş bir kez sayılır. TBL: yalnız yeni kurallarla oynanan sezonlar; BSL: eşikleri değişmediği için " + (MILAT.onceAd || "önceki dönem") + " de dahil."));
   }
 
   // ---- güç, sıra ve play-off (2026-12-10, kullanıcı: diklik, takım sırası payı ve play-off desteğini gerçek oyuncunun beşleriyle yorumlamak) ----
