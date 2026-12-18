@@ -665,7 +665,9 @@
     if (S.veri.lig === "tbl") { // TBL: herkes zaten en az 3 Türk alıyor; omurga = 3 Türk de kendi takımında ilk beşte ve maç başı ≥25,5 dk
       // (2026-12-10 kullanıcı: dakika şartı eklendi; sayaçta şartsız hâli TBL beşlerinin %51'inde tutuyordu, tahmin ~%16)
       const ilk = tr.filter((i) => takimlar[i] && ilkBesSet(takimlar[i].id).has(os[i].k) && (os[i].dk || 0) >= K.omurgaDk - EPS);
-      if (ilk.length >= 3) c.push({ ad: "Yerli omurga", aciklama: "en az 3 Türk, hepsi kendi takımında ilk beşte ve maç başı ≥" + virgul1(K.omurgaDk) + " dk", d: K.omurga, kim: ilk });
+      // 2026-12-18 (kullanıcı): 4 Türk olursa ilk beş ve dakika şartı aranmadan tutar
+      if (tr.length >= 4) c.push({ ad: "Yerli omurga", aciklama: "beşte " + tr.length + " Türk oyuncu", d: K.omurga, kim: tr });
+      else if (ilk.length >= 3) c.push({ ad: "Yerli omurga", aciklama: "en az 3 Türk, hepsi kendi takımında ilk beşte ve maç başı ≥" + virgul1(K.omurgaDk) + " dk", d: K.omurga, kim: ilk });
     } else if (tr.length >= 2) c.push({ ad: "Yerli omurga", aciklama: "en az 2 Türk oyuncu", d: K.omurga, kim: tr });
     // Balkan (2026-11-27, kullanıcı): yabancılardan en az 2'si eski Yugoslavya, Yunanistan, Bulgaristan, Arnavutluk ya da Romanya'dan
     const balkan = os.map((o, i) => (!o.tr && BALKAN.indexOf(o.ulke) >= 0 ? i : -1)).filter((i) => i >= 0);
