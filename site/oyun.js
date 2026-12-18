@@ -641,7 +641,7 @@
     ek("Top çalma baremi", basUst(top("st"), K.st[0]), K.st, 1, "beşin top çalması " + virgul1(top("st")));
     ek("Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk, -1, "beşin top kaybı " + virgul1(top("tk")));
     const kul = top("kul");
-    // "Top yetmiyor" 2026-12-15 kaldırıldı (kullanıcı): top kullanımı artık oyuncu gücünün içinde (veri/isle.py KUL_GUC_LIG: BSL 0,4 · TBL 0,6, 2026-12-18 ölçümü)
+    // "Top yetmiyor" 2026-12-15 kaldırıldı (kullanıcı): top kullanımı artık oyuncu gücünün içinde (veri/isle.py KUL_GUC_LIG: BSL 0,5 · TBL 0,75, güvenle çarpılınca düzenli oyuncuda 0,39 · 0,59; 2026-12-18 ölçümü)
     if (kul > 0) {
       const kk = os.map((o) => o.kul || 0), enK = kk.indexOf(Math.max.apply(null, kk)), pay = 100 * kk[enK] / kul;
       ek("Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi, -1, "en çok top kullananın beşteki payı %" + Math.round(pay), { kim: [enK] });
