@@ -13,7 +13,7 @@ import cek  # noqa: E402  (önbellek okuma; ağ isteği yalnız önbellekte olma
 KOK = Path(__file__).resolve().parent
 SITE = KOK.parent / "site" / "veri"
 YEDEK = 5.0          # az maç oynayanların çekildiği güç
-GUVEN_MAC = 8        # bu kadar maçta güvenin yarısı
+GUVEN_MAC = 6        # bu kadar maçta güvenin yarısı (2026-12-18 kullanıcı: az maç oynayan bir tık daha az cezalansın, 8 → 6; geri test aynı)
 EN_AZ_MAC = 6         # kadroda görünmek için en az maç
 # TBF bu sezonlarda yalnız sayı tutmuş (dakika, ribaund, asist yok): oyuna alınmaz
 EKSIK_SEZON = {("bsl", "2004-2005"), ("bsl", "2006-2007")}
