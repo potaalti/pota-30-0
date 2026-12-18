@@ -238,6 +238,18 @@ def ayrinti_payi(st):
     return max(0.3, ayrintili / mac)
 
 
+def guven_mac(o, tk):
+    """Güçteki güven için maç sayısı: en çok takımın normal sezon maçı kadar. Sezon ortalamaları play-off'u da içeriyor (TBF
+    takım istatistiği; geri testte yalnız normal sezondan iyi), ama play-off'a kalan oyuncu fazladan maçla daha az büzülüyor ve
+    takım payını daha büyük çarpanla alıyordu: ilk beşte ortalama TBL +0,17, BSL +0,28 güç, en çok +1,8 (2026-12-18, kullanıcı:
+    düzeltelim). Normal sezon maç sayısı puan tablosundan (gercek "g-m")."""
+    try:
+        n = sum(int(x) for x in (tk.get("gercek") or "").split("-"))
+    except ValueError:
+        n = 0
+    return min(o["mac"], n) if n else o["mac"]
+
+
 def oyuncu_ayrinti(pt, ayr):
     """Oyuncunun ayrıntılı maç payı ve ayrıntısız maçlardaki sayısı. Pay, atışlardan çıkan sayının toplam sayısına oranı;
     az sayı atanda takımın payına doğru 50 sayılık çekimle (hücum ribaundu doldurmadaki gibi)."""
@@ -733,7 +745,8 @@ def main():
             # güç: güvenle büzülmüş VP; sezon ölçeği sonradan normalleştirilir
             for tk in sezon_kayit:
                 for o in tk["oyuncular"]:
-                    o["_ham"] = (o["mac"] * o["vp"] + GUVEN_MAC * YEDEK) / (o["mac"] + GUVEN_MAC)
+                    m_ = guven_mac(o, tk)
+                    o["_ham"] = (m_ * o["vp"] + GUVEN_MAC * YEDEK) / (m_ + GUVEN_MAC)
             ilk5 = [sum(o["_ham"] for o in tk["oyuncular"][:5]) for tk in sezon_kayit]
             if sezon_kayit:
                 Ls = {k: sezon_top[k] / max(1e-9, sezon_top["dk"]) for k in MOTOR_SIRA if k != "dk"}
@@ -763,7 +776,7 @@ def main():
             son_sira = max((t_.get("sira") or 0) for t_ in sezon_kayit)
             for tk in sezon_kayit:
                 for o in tk["oyuncular"]:
-                    guven = o["mac"] / (o["mac"] + GUVEN_MAC)
+                    guven = guven_mac(o, tk) / (guven_mac(o, tk) + GUVEN_MAC)
                     o["m"] = motor_vektor(o, Ls, La)
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
                     tp = takim_payi(lig, tk, son_sira)
