@@ -238,6 +238,59 @@ def ayrinti_payi(st):
     return max(0.3, ayrintili / mac)
 
 
+# Play-off / play-in maçları oyuncu istatistiklerinden çıkarılır (2026-12-18, kullanıcı: "takım sırasına göre ekstra güç veriyoruz,
+# istatistikler play-off hariç olsun"). Toplamlar veri/playoff.py ile çekilir (veri/playoff.json); TBF'nin sezon toplamından düşülüp
+# normal sezon maçlarına bölünür. Eski sezonlarda (BSL 2000-04) play-off'ta yalnız sayı tutulduğu için bu, ayrıntısız maç sorununu
+# da ortadan kaldırır (ayrinti_payi değiştirilmiş toplamlardan hesaplanır).
+PLAYOFF_YOL = KOK / "playoff.json"
+PLAYOFF = json.loads(PLAYOFF_YOL.read_text(encoding="utf-8")) if PLAYOFF_YOL.exists() else {}
+PO_ALAN = [("sureToplam", "sureOrtalama", "sn"), ("sayiToplam", "sayiOrtalama", "sayi"), ("puan20Toplam", "puan20Ortalama", "i2"),
+           ("puan21Toplam", "puan21Ortalama", "d2"), ("puan30Toplam", "puan30Ortalama", "i3"), ("puan31Toplam", "puan31Ortalama", "d3"),
+           ("sA0Toplam", "sA0Ortalama", "is"), ("sA1Toplam", "sA1Ortalama", "ds"), ("drToplam", "drOrtalama", "dr"),
+           ("hrToplam", "hrOrtalama", "hr"), ("trToplam", "trOrtalama", "tr"), ("asistToplam", "asistOrtalama", "as"),
+           ("blokToplam", "blokOrtalama", "bl"), ("topCalmaToplam", "topCalmaOrtalama", "st"), ("topKaybiToplam", "topKaybiOrtalama", "tk"),
+           ("faulToplam", "faulOrtalama", "fl"), ("vpToplam", "vpOrtalama", "vp")]
+po_sayac = {"oyuncu": 0, "eksi": 0}
+
+
+def sure_metni(sn):
+    sn = max(0, int(round(sn)))
+    return f"{sn // 3600:02d}:{sn % 3600 // 60:02d}:{sn % 60:02d}"
+
+
+def playoff_cikar(st, lig, s, tid):
+    """TBF takım istatistiğinden (playersTotal + playersAverage) o takımın sezon sonu maçlarını düşer."""
+    po = ((PLAYOFF.get(f"{lig} {s}") or {}).get("takimlar") or {}).get(str(tid))
+    if not po or not st:
+        return st
+    st = json.loads(json.dumps(st))
+    ort = {p.get("code"): p for p in st.get("playersAverage") or []}
+    for T in st.get("playersTotal") or []:
+        x = po.get(str(T.get("code")))
+        A = ort.get(T.get("code"))
+        if not x or A is None:
+            continue
+        n = int(T.get("macSayisi") or 0) - x["n"]
+        po_sayac["oyuncu"] += 1
+        # TBF maç kayıtlarında VP (efficiency) 2011-12 öncesi boş; sezon toplamındaki VP bu formülle birebir aynı, onunla hesaplanır
+        x = {**x, "vp": x["sayi"] + x["tr"] + x["as"] + x["st"] + x["bl"] - (x["d2"] + x["d3"] - x["i2"] - x["i3"]) - (x["ds"] - x["is"]) - x["tk"]}
+        for tf, af, k in PO_ALAN:
+            if tf == "sureToplam":
+                v = dakika(T.get(tf)) * 60 - x[k]
+            else:
+                v = sayi(T.get(tf)) - x[k]
+            if v < -0.5:
+                po_sayac["eksi"] += 1
+            v = max(0.0, v)
+            T[tf] = sure_metni(v) if tf == "sureToplam" else str(v)
+            A[af] = sure_metni(v / n) if tf == "sureToplam" and n > 0 else str(v / n if n > 0 else 0)
+        for tf, af, ks in (("agBasarili", "agBasarili", ("i2", "i3")), ("agDeneme", "agDeneme", ("d2", "d3"))):
+            v = max(0.0, sayi(T.get(tf)) - sum(x[k] for k in ks))
+            T[tf] = str(v); A[af] = str(v / n if n > 0 else 0)
+        T["macSayisi"] = A["macSayisi"] = max(0, n)
+    return st
+
+
 def guven_mac(o, tk):
     """Güçteki güven için maç sayısı: en çok takımın normal sezon maçı kadar. Sezon ortalamaları play-off'u da içeriyor (TBF
     takım istatistiği; geri testte yalnız normal sezondan iyi), ama play-off'a kalan oyuncu fazladan maçla daha az büzülüyor ve
@@ -672,6 +725,7 @@ def main():
                 takimlar = []
             for t in takimlar:
                 st = cek.veri(f"/Team/get-team-detail-statistic?TeamProcessId={t['teamProcessId']}&SeasonId={sid}&LeagueId={fid}&prefix={lig}") or {}
+                st = playoff_cikar(st, lig, s, t["teamProcessId"])
                 ayr = ayrinti_payi(st)
                 toplamlar = {p.get("code"): p for p in st.get("playersTotal") or []}
                 oyuncular = []
