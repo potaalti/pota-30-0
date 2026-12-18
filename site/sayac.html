@@ -142,7 +142,8 @@ details[open]>summary::before{content:"▾ "}
   // Bu sürümden itibaren oyun sezonları ayrıca m/<id>/<gün>/… altına yazar; "önce" günlük sayılardan bunlar çıkarılarak bulunur.
   // 2026-12-10 (kullanıcı: "sayacı güncelleyelim, bugün baya güncelleme yaptık"): yeni milat yk2 = 10 Aralık düzeni (kural düzeni,
   // seri etkisi, diklik 1,0). "Önce" artık sayacın başı değil, bir önceki milat (yk1: 30 Kasım kuralları) altındaki sezonlar.
-  const MILAT = { gun: "2026-12-10", id: "yk2", ad: "10 Aralık düzeni", onceId: "yk1", onceAd: "30 Kasım kuralları", onceGun: "2026-11-30" };
+  // 2026-12-18: yeni milat yk3 = kullanım düzeni (top kullanımı oyuncu gücünde, "Top yetmiyor" kalktı); "önce" yk2.
+  const MILAT = { gun: "2026-12-18", id: "yk3", ad: "Kullanım düzeni", aciklama: "top kullanımı oyuncu gücünde, Top yetmiyor kalktı", onceId: "yk2", onceAd: "10 Aralık düzeni", onceGun: "2026-12-10" };
   // Hedef: oyunun simülasyonunda gerçekçi oyuncu (2026-11-30). Şampiyonluk için hedef yok (2026-12-10 kullanıcı).
   const HEDEF = { bsl: { ort: 20.7, kus: 0.30 }, tbl: { ort: 23.3, kus: 0.30 } };
   // kural sayımı (oyun: gun/<gün>/kr/<lig>_<kod>_<basamak>): ad, artı mı, grup
@@ -150,7 +151,7 @@ details[open]>summary::before{content:"▾ "}
     ["Şut", [["sicak", "Sıcak eller", 1], ["soguk", "Soğuk eller", 0], ["cizgi", "Çizgi sağlam", 1], ["titrek", "Çizgide titrek", 0]]],
     ["Üçlük", [["dis", "Dış şut bol", 1], ["sutor", "Şutör yok", 0], ["boyali", "Boyalı alan kalabalık", 0]]],
     ["Ribaund ve pota", [["ikinci", "İkinci şans", 1], ["pota", "Pota koruyucu var", 1], ["potabos", "Pota boş", 0], ["ribaund", "Ribaund alan yok", 0]]],
-    ["Pas ve top", [["asist", "Asist baremi", 1], ["calma", "Top çalma baremi", 1], ["paylasim", "Top paylaşımı zayıf", 0], ["kayip", "Top kaybı baremi", 0], ["topyok", "Top yetmiyor", 0], ["tekkisi", "Topu tek kişi tutuyor", 0]]],
+    ["Pas ve top", [["asist", "Asist baremi", 1], ["calma", "Top çalma baremi", 1], ["paylasim", "Top paylaşımı zayıf", 0], ["kayip", "Top kaybı baremi", 0], ["tekkisi", "Topu tek kişi tutuyor", 0]]],
     ["Takım ve kimya", [["omurga", "Yerli omurga", 1], ["yildiz", "Yerli yıldız", 1], ["balkan", "Balkan", 1], ["kazanan", "Kazanan kültürü", 1], ["emektar", "Lig emektarı", 1], ["kulup", "Kulüp ruhu", 1], ["eski", "Eski takım arkadaşları", 1], ["faul", "Faul sorunu", 0], ["rotasyon", "Rotasyon oyuncuları", 0]]],
   ];
   const BAS_RENK = { 1: ["#2f7a4f", "#3fa968", "#4ade80"], 0: ["#7d3434", "#b44a4a", "#f87171"] }; // basamak 1 → 3 koyulaşır
@@ -350,8 +351,8 @@ details[open]>summary::before{content:"▾ "}
       satir("Sezon", (x) => bicim(x.n), "");
     });
     tb.append(gov); kart.append(el("div", { class: "tablo" }, tb));
-    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, (MILAT.onceId ? "Önce: " + MILAT.onceAd + " (" + gunEtiket(MILAT.onceGun) + " – 9 Ara). " : "Önce: sayacın başından (" + gunEtiket(BASLANGIC) + ") milata kadar. ") +
-      "Sonra: " + MILAT.ad + " (kural düzeni, seri etkisi, diklik 1,0; sürüm yayına çıktığı andan beri). Şampiyonluk: lig + play-off oyunlarının yüzde kaçı (hedef yok). " +
+    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, (MILAT.onceId ? "Önce: " + MILAT.onceAd + " (" + gunEtiket(MILAT.onceGun) + " – " + gunEtiket(new Date(Date.parse(MILAT.gun + "T12:00:00Z") - 864e5).toISOString().slice(0, 10)) + "). " : "Önce: sayacın başından (" + gunEtiket(BASLANGIC) + ") milata kadar. ") +
+      "Sonra: " + MILAT.ad + " (" + MILAT.aciklama + "; sürüm yayına çıktığı andan beri). Şampiyonluk: lig + play-off oyunlarının yüzde kaçı (hedef yok). " +
       "Hedef: oyunun simülasyonundaki gerçekçi oyuncu; gerçek ortalama oyuncu karışımına göre biraz farklı çıkabilir."));
     ic.append(kart);
   }
@@ -561,7 +562,7 @@ details[open]>summary::before{content:"▾ "}
         const g = Math.max(0, Math.min(n, Math.round(n * (0.62 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.25))));
         sn[l + "_" + t + "_" + g] = (sn[l + "_" + t + "_" + g] || 0) + 1; if (g === n) otuz++; if (t === "lig" && g >= n * 0.75 && Math.random() < 0.5) { samp++; sp[l] = (sp[l] || 0) + 1; } }
       const kr = {}, P = { sicak: 0.46, soguk: 0.12, cizgi: 0.4, titrek: 0.14, dis: 0.2, sutor: 0.12, boyali: 0.15, ikinci: 0.37, pota: 0.39, potabos: 0.12, ribaund: 0.07,
-        asist: 0.4, calma: 0.45, paylasim: 0.16, kayip: 0.12, topyok: 0.24, tekkisi: 0.15, omurga: 0.1, yildiz: 0.07, balkan: 0.04, kazanan: 0.25, emektar: 0.25, kulup: 0.3, eski: 0.3, faul: 0.07, rotasyon: 0.18 };
+        asist: 0.4, calma: 0.45, paylasim: 0.16, kayip: 0.12, tekkisi: 0.15, omurga: 0.1, yildiz: 0.07, balkan: 0.04, kazanan: 0.25, emektar: 0.25, kulup: 0.3, eski: 0.3, faul: 0.07, rotasyon: 0.18 };
       Object.keys(ag).forEach((l) => { const bes = Math.round(oy * ag[l]); if (!bes) return; kr[l + "_bes"] = bes;
         Object.entries(P).forEach(([kod, p]) => { const n = Math.round(bes * p * (0.8 + 0.4 * Math.random())), n1 = Math.round(n * 0.55), n2 = Math.round(n * 0.3);
           [n1, n2, n - n1 - n2].forEach((v, i) => { if (v > 0) kr[l + "_" + kod + "_" + (i + 1)] = v; }); });

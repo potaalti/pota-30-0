@@ -80,7 +80,7 @@
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
       hr: [[8.5, 9.75, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[22, 20.5], P_ZAYIF],
       as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ZAYIF],
-      kul: [[73, 76, 80], P_GUCLU], tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
+      tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.0, po: [40, 0.59] },
     tbl: {
@@ -88,7 +88,7 @@
       dis: 1.1, sutor: [[1.8, 1.7, 1.4], P_ZAYIF], boyali: 0.3,
       hr: [[8.5, 9, 9.75], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 23], P_ZAYIF],
       as: [[16.75, 19.5, 22], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.25], P_ZAYIF],
-      kul: [[76, 78.5, 81.5], P_GUCLU], tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
+      tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_ORTA], kulup: P_ZAYIF, eski: P_ZAYIF,
       dik: 1.0, po: [40, 0.79, 20] },
   };
@@ -641,7 +641,7 @@
     ek("Top çalma baremi", basUst(top("st"), K.st[0]), K.st, 1, "beşin top çalması " + virgul1(top("st")));
     ek("Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk, -1, "beşin top kaybı " + virgul1(top("tk")));
     const kul = top("kul");
-    ek("Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul, -1, "topu isteyen oyuncu çok"); // 2026-11-20 kullanıcı: değer görünür, sebebi yazılmaz
+    // "Top yetmiyor" 2026-12-15 kaldırıldı (kullanıcı): top kullanımı artık oyuncu gücünün içinde (veri/isle.py KUL_GUC_LIG: BSL 0,4 · TBL 0,6, 2026-12-18 ölçümü)
     if (kul > 0) {
       const kk = os.map((o) => o.kul || 0), enK = kk.indexOf(Math.max.apply(null, kk)), pay = 100 * kk[enK] / kul;
       ek("Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi, -1, "en çok top kullananın beşteki payı %" + Math.round(pay), { kim: [enK] });
@@ -2084,7 +2084,9 @@
   // Yeni bir milat istenince yalnız MILAT_ID değişir (sayac.html'deki MILAT.id ile aynı).
   // 2026-12-10 (kullanıcı: "sayacı güncelleyelim, bugün baya güncelleme yaptık"): yeni milat yk2 = 10 Aralık düzeni (kural düzeni,
   // seri etkisi, diklik 1,0). yk1 (30 Kasım – 10 Aralık) sayaçta "önce" olarak kalır.
-  const MILAT_ID = "yk2";
+  // 2026-12-18 (kullanıcı kullanım konusunu Claude'a bıraktı): yeni milat yk3 = kullanım düzeni (top kullanımı oyuncu gücünde,
+  // BSL 0,4 · TBL 0,6; "Top yetmiyor" kuralı kalktı). Güçler değiştiği için ortalama galibiyet ve güç kaydı yk2'den ayrı izlenir.
+  const MILAT_ID = "yk3";
   function sayacGun() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }); }
   function acilisSay() {
     const gun = sayacGun(), g = "gun/" + gun + "/", y = ["toplam/acilis", g + "acilis"];
@@ -2212,7 +2214,7 @@
     } finally { S = eski; }
     return { aiSeri: 100 * aiSeri / n, insanG: gI / n, aiG: gA / n };
   };
-  if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum) {
+  if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum, secici) { // secici "vp": oyuncuyu güç yerine VP'ye bakarak seçer (gizli gücü bilmeyen oyuncu)
     const eski = { veri: S.veri, sistem: S.sistem, taraflar: S.taraflar, tohum: S.tohum, sim: S.sim, kaynak: S.kaynak };
     S.veri = window.VERI[lig]; S.sistem = lig === "tbl" ? "ao" : "bes"; S.sim = "klasik"; S.kaynak = "serbest";
     const rng = mulberry(tohum || 1), T = S.veri.takimlar, N = S.veri.mac, minTr = MIN_TR_LIG[lig];
@@ -2222,7 +2224,7 @@
         const taraf = yeniTaraf("Test", false, null, lig), yer = yerlerOf(taraf), bos = [0, 1, 2, 3, 4]; let tr = 0;
         for (let tur = 0; tur < 5; tur++) {
           const t = T[Math.floor(rng() * T.length)], gerek = Math.max(0, minTr - tr) >= 5 - tur; let en = null;
-          t.oyuncular.forEach((o) => { if (gerek && !o.tr) return; bos.forEach((b) => { const v = o.g * uyumCarpan(o, yer[b]); if (!en || v > en.v) en = { o: o, b: b, v: v }; }); });
+          t.oyuncular.forEach((o) => { if (gerek && !o.tr) return; bos.forEach((b) => { const v = (secici === "vp" ? o.vp || 0 : o.g) * uyumCarpan(o, yer[b]); if (!en || v > en.v) en = { o: o, b: b, v: v }; }); });
           if (!en) en = { o: t.oyuncular[0], b: bos[0] };
           taraf.bes[en.b] = { o: en.o, t: { id: t.id, kulup: t.kulup, ad: t.ad, sezon: t.sezon, logo: t.logo } };
           bos.splice(bos.indexOf(en.b), 1); tr += en.o.tr ? 1 : 0;

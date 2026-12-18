@@ -21,6 +21,21 @@ BETA = float(os.environ.get("BETA", "1.0"))  # takım averajından (maç başı 
 # Ağırlıklar geri testle seçildi (2026-11-17, veri/test_sonucu.json): BETA 0,6 → 1,0 takım değiştirenlerde tahmini
 # BSL 0,56 → 0,60, TBL 0,46 → 0,49 yaptı. GAMMA (verimlilik) tahmini iyileştirmedi, 0'da bırakıldı.
 GAMMA = float(os.environ.get("GAMMA", "0"))  # verimlilik katkısı: (TS% − sezon ortalaması) × 2 × şut hacmi
+# Top kullanımı (2026-12-15, kullanıcı: "dengeli 5 kurmak yeteri kadar ödüllendirilmiyor"; 2026-12-18 ince ölçüm, kullanıcı konuyu
+# Claude'a bıraktı). Güç VP'den gelir; VP topu çok kullananın ürettiğini sayar, ama beşte top paylaşılır. Ölçüm (biten sezonlar,
+# gerçek ilk beşler; takımın kendi sırasından gelen güç payı ÇIKARILARAK sızıntısız, yedeklerin gücü ve kullanımı SABİT tutularak,
+# çünkü ilk beşi topu çok kullanan takımın yedeği zayıf oluyor ve bu ayrılmazsa etki iki katı görünüyor):
+#   ilk beşin toplam kullanımındaki her birim güç biriminde BSL 0,38-0,43, TBL 0,59-0,60 götürüyor; doğrusal (eşik üstü
+#   diklik ya da en çok kullananın payı ek bir şey açıklamıyor). Oyuncu düzeyinde bir birim kullanımın getirdiği güç BSL 0,37,
+#   TBL 0,47: yani beşte, topu fazla kullanmaktan gelen gücün neredeyse tamamı boşa gidiyor.
+#   Takım değiştiren oyuncularla dürüst ölçüm (ölçüm gürültüsü düzeltilmiş) TBL −0,78/1,15 ≈ 0,68, aynı yönde.
+# Oyuncu başına: güç −= KUL_GUC × (kullanım − referans) × güven; referans ilk beşlerin oyuncu başı ortalaması (KUL_REF 11,85),
+# az oynayanda dakikayla küçülür (KUL_DK × dk): yedekler az top kullandığı için artı almasın (yedek sabitken ölçümde bu
+# referans düz referans kadar iyi: BSL R² 0,673 / 0,674, TBL 0,672 / 0,689). Ortam değişkeni KUL_GUC tek sayı (iki lig) verilirse onu kullanır.
+KUL_GUC_LIG = {"bsl": 0.4, "tbl": 0.6}
+if os.environ.get("KUL_GUC"):
+    KUL_GUC_LIG = {k: float(os.environ["KUL_GUC"]) for k in KUL_GUC_LIG}
+KUL_REF, KUL_DK = 11.85, 0.44
 # Averaj eğrisi (2026-11-20, kullanıcı: "liderler ödüllendirilsin, geri kalan çok öldürülmesin"): doğrusal BETA × averaj
 # yerine ligine göre eğri: sayılan = c + p×averaj + q×max(0, averaj−k) (averaj ≥ 0), c + s×max(−12, averaj) (averaj < 0).
 # Hedef: 10 VP'li oyuncunun gücü takımının sırasına göre BSL lider 14,1 · 2.-4. 12,2 · 5.-8. 10 · orta 9 · son iki 8;
@@ -750,7 +765,8 @@ def main():
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
                     tp = takim_payi(lig, tk, son_sira)
                     pay_dk = max(o["dk"], PAY_DAKIKA_TABANI) if tp > 0 else o["dk"]
-                    o["g"] = round(o.pop("_ham") * olcek + (BETA * tp * pay_dk / 40 + GAMMA * o["verim"]) * guven, 2)
+                    kul_payi = KUL_GUC_LIG[lig] * ((o["kul"] or 0) - min(KUL_REF, KUL_DK * o["dk"]))
+                    o["g"] = round(o.pop("_ham") * olcek + (BETA * tp * pay_dk / 40 + GAMMA * o["verim"] - kul_payi) * guven, 2)
                 bes = tk["oyuncular"][:5]
                 R = sum(o["g"] for o in bes) + denge(bes, esik[lig])
                 if tk["gercek"] and not tk.get("devam"):  # galibiyet eğrisi yalnız biten sezonlardan
