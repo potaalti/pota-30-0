@@ -34,7 +34,8 @@ GAMMA = float(os.environ.get("GAMMA", "0"))  # verimlilik katkısı: (TS% − se
 # referans düz referans kadar iyi: BSL R² 0,673 / 0,674, TBL 0,672 / 0,689). Ortam değişkeni KUL_GUC tek sayı (iki lig) verilirse onu kullanır.
 # Ceza güvenle (maç sayısı) çarpılır; ilk beş oyuncularının güveni ortalama ~0,78-0,79 olduğu için katsayı hedef / 0,79:
 # düzenli oynayan oyuncuda etkisi BSL ~0,39, TBL ~0,59 (2026-12-18, ölçülen değerlere kalibre).
-KUL_GUC_LIG = {"bsl": 0.5, "tbl": 0.75}
+# Aynı gün GUVEN_MAC 8 → 6: ilk beşin ortalama güveni ~%6 arttı (0,77 → 0,815), etkin ceza değişmesin diye katsayılar / 1,06.
+KUL_GUC_LIG = {"bsl": 0.47, "tbl": 0.71}
 if os.environ.get("KUL_GUC"):
     KUL_GUC_LIG = {k: float(os.environ["KUL_GUC"]) for k in KUL_GUC_LIG}
 KUL_REF, KUL_DK = 11.85, 0.44
