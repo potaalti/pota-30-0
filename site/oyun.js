@@ -84,11 +84,11 @@
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
       dik: 1.0, po: [40, 0.59] },
     tbl: {
-      ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_GUCLU], ft: [[75, 78, 80.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
+      ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_ORTA], ft: [[76.5, 79, 81.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.4], P_ZAYIF], boyali: 0.3,
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 22.5], P_ZAYIF],
-      as: [[16.75, 19.5, 22], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.5], P_ZAYIF],
-      tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF], dk: [[21, 18.5, 17.5], P_ZAYIF],
+      as: [[18.5, 20.5, 23], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.5], P_ZAYIF],
+      tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF],
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_GUCLU], kulup: P_ZAYIF, eski: P_ZAYIF,
       dik: 1.0, po: [40, 0.79, 20] },
   };
@@ -650,8 +650,10 @@
     ek("Faul sorunu", basUst(top("fl"), K.fl[0]), K.fl, -1, "beşin maç başı faulü " + virgul1(top("fl")));
     // Rotasyon (2026-11-30, kullanıcı): en az 2 oyuncu 20 dakikanın altındaysa; tek oyuncuda yok. Basamak ikinci en az oynayanın dakikasından.
     // 2026-12-10 kullanıcı: ilk basamak BSL 20 → 20,5, TBL 20 → 21 dakika (sayaçta BSL %4,1, TBL %1,8 görülüyordu).
+    // 2026-12-18 (kullanıcı): TBL'de kaldırıldı, çift ceza: güç maç başı istatistikten geldiği için az dakika oynayan oyuncu güçte zaten
+    //   eksik değerleniyor; gerçek ilk beşlerde Rotasyonlu beşler aynı güçte daha ÇOK kazanıyordu (+2,5, dakika sabitken +1,35). BSL'de duruyor.
     const dk = os.map((o, i) => [o.dk || 99, i]).sort((x, y) => x[0] - y[0]), dk2 = dk.length > 1 ? dk[1][0] : 99;
-    ek("Rotasyon oyuncuları", basAlt(dk2, K.dk[0]), K.dk, -1, "en az 2 oyuncu maç başı " + virgul1(K.dk[0][0]) + " dakikadan az oynamış (" + virgul1(dk[0][0]) + " ve " + virgul1(dk2) + ")", { kim: [dk[0][1], dk[1] ? dk[1][1] : dk[0][1]] });
+    if (K.dk) ek("Rotasyon oyuncuları", basAlt(dk2, K.dk[0]), K.dk, -1, "en az 2 oyuncu maç başı " + virgul1(K.dk[0][0]) + " dakikadan az oynamış (" + virgul1(dk[0][0]) + " ve " + virgul1(dk2) + ")", { kim: [dk[0][1], dk[1] ? dk[1][1] : dk[0][1]] });
     if (takimlar) kimya(os, takimlar, gercek, K).forEach((x) => c.push(x));
     return c;
   }
