@@ -89,7 +89,10 @@
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 22.5], P_ZAYIF],
       as: [[18.5, 20.5, 23], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.5], P_ZAYIF],
       tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF],
-      omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_ORTA, emektar: [[9, 10, 11], P_GUCLU], kulup: P_ZAYIF, eski: P_ZAYIF,
+      // 2026-12-18 (kullanıcı): seçimle tutturulan kimya ×1,5 (Yerli omurga, Yerli yıldız, Lig emektarı, Eski takım arkadaşları).
+      // Kuralları kollayan test oyuncusuyla: beceri farkı 1,44 → 1,63 galibiyet, bilgisiz oyuncu −0,04. Çarka bağlı olanlar
+      // (Kazanan kültürü, Kulüp ruhu, Balkan) büyütülünce herkese düz puan veriyordu, dokunulmadı.
+      omurga: 1.5, omurgaDk: 25.5, balkan: 1.5, yildiz: 1.5, kazanan: P_ORTA, emektar: [[9, 10, 11], [3, 4.5, 6]], kulup: P_ZAYIF, eski: [1.5, 2.25, 3],
       dik: 1.0, po: [40, 0.79, 20] },
   };
   const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
