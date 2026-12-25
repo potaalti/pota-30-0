@@ -299,9 +299,10 @@ python veri/isle.py    # site/veri/bsl.js ve tbl.js
 
 ## Akıllı oyuncu farkı (2026-12-25, kullanıcı: iki ligde 2 civarı)
 
-`?denge-testi` ile `DengeTesti(lig, n, tohum, "akilli") − DengeTesti(…, "vp")`: bütün kurallara ve güce bakan oyuncu, yalnız VP'ye
-bakandan kaç galibiyet fazla alıyor. BSL 1,19 → 2,01, TBL 1,41 → 1,99 (10.400'er sezon). Yollar: Lig emektarı, Yerli omurga, Eski takım
-arkadaşları, Sıcak eller, Dış şut bol puanları büyüdü; yeni kural Rol oyuncusu (maç başı ≤7 top, ≥8 VP; 1 oyuncu +4, 2 oyuncu +6).
+`?denge-testi` ile `DengeTesti(lig, n, tohum, "saha") − DengeTesti(…, "vp")`: güce ve sahadaki kurallara bakan (kadro kimyasını bilmeyen)
+oyuncu, yalnız VP'ye bakandan kaç galibiyet fazla alıyor. BSL 1,95, TBL 1,96 (8.000'er sezon). İki yeni kuralla: Rol oyuncusu (maç başı
+≤7 top, ≥8 VP; BSL +5 / +7,5, TBL +4 / +6) ve Köşe şutörü (≤8 top, ≥1 üçlük; +3 / +4,5); basamak 1 / 2+ oyuncu. Kimya kurallarını
+büyütmek denendi, geri alındı: kimyayı bilmeyen oyuncu onları düz oyuncuyla aynı sıklıkta tutturuyor.
 
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 
