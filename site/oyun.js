@@ -80,9 +80,10 @@
       ts: [[60.25, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.25, 55.25], P_ORTA], ft: [[75, 78, 80.75], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
       hr: [[8.5, 9.75, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[22, 20.5], P_ZAYIF],
-      as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ZAYIF],
+      as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ORTA], // tk 2026-12-25 (kullanıcı): 1/1,5/2 → 1,5/2/3, gerçek etkisi ~−5 güç
       tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
+      ikiCift: 1, // 2026-12-25 (kullanıcı): Kulüp ruhu ve Eski takım arkadaşlarında iki ayrı çift 2. basamak sayılır (3 kişi çok nadirdi)
       dik: 1.0, po: [40, 0.59] },
     tbl: {
       ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_ORTA], ft: [[76.5, 79, 81.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
@@ -688,15 +689,19 @@
     if (gercek || S.kaynak !== "sabit") { // tek takım-sezon havuzunda herkes zaten aynı kadrodan
       const kulup = {};
       takimlar.forEach((t, i) => { if (t && t.kulup) (kulup[t.kulup] = kulup[t.kulup] || []).push(i); });
-      const kg = Object.values(kulup).filter((l) => l.length >= 2 && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length)[0];
+      const kgler = Object.values(kulup).filter((l) => l.length >= 2 && new Set(l.map((i) => takimlar[i].id)).size >= 2).sort((a, b) => b.length - a.length), kg = kgler[0];
       // kulüp modunda beşin hepsi zaten aynı kulübün sezonlarından gelir, kural kendiliğinden en üst basamaktan tutardı (+3 BSL,
       // +2 TBL): tek takım-sezondaki gibi sayılmaz (2026-12-04 kullanıcı). Gerçek takımlarda zaten tutmaz (beşi tek sezondan).
-      if (kg && !(S.kulup && !gercek)) { const b = Math.min(3, kg.length - 1); c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: K.kulup[b - 1], b: b, bn: 3, kim: kg, sezonlu: true }); }
+      if (K.ikiCift && !S.kulup && kg && kg.length === 2 && kgler[1]) c.push({ ad: "Kulüp ruhu", aciklama: "iki ayrı kulübün farklı sezonlarından ikişer oyuncu", d: K.kulup[1], b: 2, bn: 3, kim: kg.concat(kgler[1]), takimli: true });
+      else if (kg && !(S.kulup && !gercek)) { const b = Math.min(3, kg.length - 1); c.push({ ad: "Kulüp ruhu", aciklama: "aynı kulübün farklı sezonlarından " + kg.length + " oyuncu", d: K.kulup[b - 1], b: b, bn: 3, kim: kg, sezonlu: true }); }
       if (!gercek) {
         const birlikte = {};
         os.forEach((o, i) => { if (o.k) new Set(kariyer(o.k)).forEach((id) => { (birlikte[id] = birlikte[id] || []).push(i); }); });
-        const bg = Object.keys(birlikte).filter((id) => birlikte[id].length >= 2).sort((a, b) => birlikte[b].length - birlikte[a].length)[0];
-        if (bg) { const m = birlikte[bg].length, b = Math.min(3, m - 1);
+        const bgler = Object.keys(birlikte).filter((id) => birlikte[id].length >= 2).sort((a, b) => birlikte[b].length - birlikte[a].length), bg = bgler[0];
+        let cift = null; // ortak oyuncusu olmayan iki çift
+        if (K.ikiCift && bg && birlikte[bg].length === 2) bgler.some((x, i) => bgler.slice(i + 1).some((y) => !birlikte[x].some((k) => birlikte[y].indexOf(k) >= 0) && (cift = [x, y])));
+        if (cift) c.push({ ad: "Eski takım arkadaşları", aciklama: "iki ayrı çift, her biri kariyerlerinin bir sezonunda aynı kadroda oynamış", d: K.eski[1], b: 2, bn: 3, kim: birlikte[cift[0]].concat(birlikte[cift[1]]), takim: cift[0], takim2: cift[1] });
+        else if (bg) { const m = birlikte[bg].length, b = Math.min(3, m - 1);
           c.push({ ad: "Eski takım arkadaşları", aciklama: m + " oyuncu kariyerlerinin bir sezonunda aynı kadroda oynamış", d: K.eski[b - 1], b: b, bn: 3, kim: birlikte[bg], takim: bg }); }
       }
     }
@@ -1106,6 +1111,11 @@
       if (!e.kim || !e.kim.length) return "";
       const ps = e.kim.map((i) => r.taraf.bes[i]).filter(Boolean);
       const t = e.takim && S.veri.takimlar.filter((x) => x.id === e.takim)[0];
+      if (e.takim2) { // iki ayrı çift: her çift kendi takımıyla
+        const yaz = (cift, id) => { const x = S.veri.takimlar.filter((y) => y.id === id)[0];
+          return cift.map((p) => adParca(p.o.ad).filter(Boolean).join(" ")).join(", ") + (x ? " (" + x.ad + " " + x.sezon + ")" : ""); };
+        return e.ad + ": " + yaz(ps.slice(0, 2), e.takim) + " · " + yaz(ps.slice(2), e.takim2);
+      }
       return e.ad + ": " + ps.map((p) => adParca(p.o.ad).filter(Boolean).join(" ") + (e.takimli ? " (" + p.t.ad + " " + p.t.sezon + ")" : e.sezonlu ? " (" + p.t.sezon + ")" : "")).join(", ") +
         (e.sezonlu && ps[0] ? " · " + ps[0].t.ad : "") + (t ? " · " + t.ad + " " + t.sezon : "");
     };
