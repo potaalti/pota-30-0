@@ -316,6 +316,25 @@ bilmez, ileriyi düşünür), `"vp"` düz oyuncu. 4.000'er beş; yenilgisiz sezo
 
 Seri etkisi (üst üste galibiyette +3 puana kadar) yenilgisiz sezonu tek başına ~2,5 katına çıkarıyor, ortalamayı değiştirmiyor.
 
+### Dengeli beş düzeni (2026-12-25)
+
+Kullanıcı: "dengeli beş kuran, yani beşine bakan, normal kişiden en az 1 galibiyet fazla alsın; galibiyetler çok sıkışan yerlerde olmasın"
+(bu iş için ortalama galibiyet ve 30-0 / 32-0 hedefine bakılmadı). Yukarıdaki tablo bu düzenden öncesi.
+
+- **Dengeli beş** (`K.denge`, `yeterliDallar`): beş daldan kaçının toplamı yeterli; 3 dal +2, 4 dal +4, 5 dal +5. Panoda `Dengeli beş 3/5`.
+- Ribaund ve Blok baremi zorlaştı, Top çalma, Asist, Üçlük kolaylaştı; Çizgi sağlam +1,5 / +2 / +3; Boyalı alan kalabalık −2,5 / −4 / −5.
+- **Yayılım:** `dik` 1,2, eğri `sabit` gücün (kurulan ortalama beş: BSL 75, TBL 73,5) etrafında dikleşir; ortalama beş aynı ihtimalde kalır.
+  Elle konan bir zorluk ayarı: eğri `dik` 1'de zaten gerçek takımların galibiyet dağılımına uyuyor.
+- **Play-off desteği** (`po`): 40 × (galibiyet oranı − orta) güç. Orta iki ligde de ortalama beşin oranı (BSL 0,59 → 0,68, TBL 0,79 → 0,69),
+  yani ortalama sezon geçiren play-off'ta ne kazanır ne kaybeder.
+
+3.000'er beş, beş başına 4 sezon (parantezde önceki düzen):
+
+| | BSL ortalama | BSL şampiyon | BSL 30-0 | TBL ortalama | TBL şampiyon | TBL 32-0 |
+|---|---|---|---|---|---|---|
+| vp | 20,3 (20,3) | %22 (25) | %0,9 (0,3) | 21,8 (21,9) | %22 (15) | %0,8 (0,2) |
+| bakan | 22,3 (21,7) | %35 (34) | %1,5 (0,5) | 23,2 (22,6) | %29 (18) | %1,3 (0,3) |
+
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 
 546 gerçek ilk beşte güç sabitken her kuralın etkisi ölçüldü (`veri/` dışında, betik oturum notlarında). Kullanıcının kararıyla:
