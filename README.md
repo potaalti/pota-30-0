@@ -325,15 +325,17 @@ Kullanıcı: "dengeli beş kuran, yani beşine bakan, normal kişiden en az 1 ga
 - Ribaund ve Blok baremi zorlaştı, Top çalma, Asist, Üçlük kolaylaştı; Çizgi sağlam +1,5 / +2 / +3; Boyalı alan kalabalık −2,5 / −4 / −5.
 - **Yayılım:** `dik` 1,2, eğri `sabit` gücün (kurulan ortalama beş: BSL 75, TBL 73,5) etrafında dikleşir; ortalama beş aynı ihtimalde kalır.
   Elle konan bir zorluk ayarı: eğri `dik` 1'de zaten gerçek takımların galibiyet dağılımına uyuyor.
-- **Play-off desteği** (`po`): 40 × (galibiyet oranı − orta) güç. Orta iki ligde de ortalama beşin oranı (BSL 0,59 → 0,68, TBL 0,79 → 0,69),
-  yani ortalama sezon geçiren play-off'ta ne kazanır ne kaybeder.
+- **Play-off desteği** (`po`): 40 × (galibiyet oranı − orta) güç; TBL'de ortanın altında 20 ×. Orta BSL 0,59 → 0,68, TBL 0,79 → 0,88:
+  yeni kurallar ve yayılım şampiyonluğu artırıyordu, orta eski yüzdeleri tutar (kullanıcı: "şampiyonluk yüzdeleri çok değişmesin").
 
-3.000'er beş, beş başına 4 sezon (parantezde önceki düzen):
+2.700'er beş, beş başına 4 sezon (parantezde önceki düzen). `usta`: `saha` + kötü turda değiştirme hakkı; TBL'de ortalaması gerçek
+oyuncularınkine denk (11-18 Aralık sayacı: 540 lig sezonu, 23,4 galibiyet, %25 şampiyon; BSL 101 sezon, 20,9, %27).
 
 | | BSL ortalama | BSL şampiyon | BSL 30-0 | TBL ortalama | TBL şampiyon | TBL 32-0 |
 |---|---|---|---|---|---|---|
-| vp | 20,3 (20,3) | %22 (25) | %0,9 (0,3) | 21,8 (21,9) | %22 (15) | %0,8 (0,2) |
-| bakan | 22,3 (21,7) | %35 (34) | %1,5 (0,5) | 23,2 (22,6) | %29 (18) | %1,3 (0,3) |
+| vp | 20,3 (20,3) | %23 (25) | %0,8 (0,3) | 21,9 (21,7) | %14 (14) | %0,7 (0,2) |
+| bakan | 22,4 (21,6) | %35 (34) | %1,7 (0,4) | 23,1 (22,4) | %19 (18) | %0,9 (0,3) |
+| usta | 23,0 (22,1) | %42 (39) | %2,2 (0,6) | 24,3 (23,6) | %25 (23) | %1,9 (0,6) |
 
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 

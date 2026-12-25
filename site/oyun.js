@@ -88,8 +88,9 @@
   //   Top çalma, Asist, Üçlük kolaylaştı; Çizgi sağlam zayıf → orta; Boyalı alan kalabalık −3 → −2,5'tan başlar (kullanıcı).
   //   dik 1,2: galibiyetler yayılsın (en kalabalık 5 galibiyetlik aralık BSL %42 → %37, TBL %41 → %35). Eğri "sabit" gücün (kurulan ortalama
   //   beş) etrafında dikleşir: ortalama beşin ihtimali aynı kalır, güçlü beş fazla, zayıf beş az kazanır. Elle konan bir zorluk ayarı.
-  //   po ortası iki ligde de ortalama beşin galibiyet oranı (BSL 0,59 → 0,68, TBL 0,79 → 0,69; kullanıcı Claude'a bıraktı): ortalama sezon
-  //   geçiren play-off'ta ne kazanır ne kaybeder; sıradan oyuncunun şampiyonluğu iki ligde de ~%22-23 (önce BSL %25, TBL %15).
+  //   po ortası BSL 0,59 → 0,68, TBL 0,79 → 0,88: yeni kurallar ve yayılım şampiyonluğu artırıyordu, orta eski yüzdeleri tutar (kullanıcı:
+  //   "şampiyonluk yüzdeleri çok değişmesin"). TBL'yi 0,69 ile kolaylaştırmak denendi, geri alındı: 11-18 Aralık'taki 540 gerçek TBL lig
+  //   sezonunun %25'i, 101 BSL sezonunun %27'si şampiyon; iki lig zaten eşitti (vp test oyuncusu TBL'de gerçek oyuncudan zayıf).
   const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2], P_SANS = [0.5, 1, 1.5], P_DAL = [1, 3, 5], P_BOYALI = [2.5, 4, 5], P_DENGE = [2, 4, 5];
   const KURAL = {
     bsl: {
@@ -115,7 +116,7 @@
       // 2026-12-18'de seçimle tutturulan kimya ×1,5 yapılmıştı; 2026-12-25 kullanıcı beğenmedi ("tblde de kimya odaklı yapmıştık, onu da
       // beğenmedim"), Yerli omurga ve Yerli yıldız 1'e döndü, Lig emektarı ile Eski takım arkadaşları P_SANS oldu.
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_SANS, emektar: [[9, 10, 11], P_SANS], kulup: P_SANS, eski: P_SANS,
-      dik: 1.2, sabit: 73.5, po: [40, 0.69, 20] },
+      dik: 1.2, sabit: 73.5, po: [40, 0.88, 20] },
   };
   const DIS_PUAN = [2, 4, 5]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
