@@ -153,9 +153,9 @@ details[open]>summary::before{content:"▾ "}
   // kural sayımı (oyun: gun/<gün>/kr/<lig>_<kod>_<basamak>): ad, artı mı, grup
   const KURAL_GRUP = [
     ["Şut", [["sicak", "Sıcak eller", 1], ["soguk", "Soğuk eller", 0], ["cizgi", "Çizgi sağlam", 1], ["titrek", "Çizgide titrek", 0]]],
-    ["Üçlük", [["dis", "Dış şut bol", 1], ["sutor", "Şutör yok", 0], ["boyali", "Boyalı alan kalabalık", 0]]],
-    ["Ribaund ve pota", [["ikinci", "İkinci şans", 1], ["pota", "Pota koruyucu var", 1], ["potabos", "Pota boş", 0], ["ribaund", "Ribaund alan yok", 0]]],
-    ["Pas ve top", [["asist", "Asist baremi", 1], ["calma", "Top çalma baremi", 1], ["paylasim", "Top paylaşımı zayıf", 0], ["kayip", "Top kaybı baremi", 0], ["tekkisi", "Topu tek kişi tutuyor", 0], ["rol", "Rol oyuncusu", 1], ["kose", "Köşe şutörü", 1]]],
+    ["Üçlük", [["ucluk", "Üçlük baremi", 1], ["dis", "Dış şut bol", 1], ["sutor", "Şutör yok", 0], ["boyali", "Boyalı alan kalabalık", 0]]],
+    ["Ribaund ve pota", [["ikinci", "İkinci şans", 1], ["ribarti", "Ribaund baremi", 1], ["blok", "Blok baremi", 1], ["pota", "Pota koruyucu var", 1], ["potabos", "Pota boş", 0], ["ribaund", "Ribaund alan yok", 0]]],
+    ["Pas ve top", [["asist", "Asist baremi", 1], ["calma", "Top çalma baremi", 1], ["paylasim", "Top paylaşımı zayıf", 0], ["kayip", "Top kaybı baremi", 0], ["tekkisi", "Topu tek kişi tutuyor", 0]]],
     ["Takım ve kimya", [["omurga", "Yerli omurga", 1], ["yildiz", "Yerli yıldız", 1], ["balkan", "Balkan", 1], ["kazanan", "Kazanan kültürü", 1], ["emektar", "Lig emektarı", 1], ["kulup", "Kulüp ruhu", 1], ["eski", "Eski takım arkadaşları", 1], ["faul", "Faul sorunu", 0], ["rotasyon", "Rotasyon oyuncuları", 0]]],
   ];
   const BAS_RENK = { 1: ["#2f7a4f", "#3fa968", "#4ade80"], 0: ["#7d3434", "#b44a4a", "#f87171"] }; // basamak 1 → 3 koyulaşır

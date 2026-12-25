@@ -297,12 +297,15 @@ python veri/isle.py    # site/veri/bsl.js ve tbl.js
 `veri/ham/` 2026-11-17'de çekilmiş ham TBF yanıtlarını tutar (44 MB, 3.746 dosya). Ağa çıkmadan yeniden üretmek için
 `CEVRIMDISI=1 python veri/isle.py`.
 
-## Akıllı oyuncu farkı (2026-12-25, kullanıcı: iki ligde 2 civarı)
+## Akıllı oyuncu farkı ve beş dal (2026-12-25)
 
-`?denge-testi` ile `DengeTesti(lig, n, tohum, "saha") − DengeTesti(…, "vp")`: güce ve sahadaki kurallara bakan (kadro kimyasını bilmeyen)
-oyuncu, yalnız VP'ye bakandan kaç galibiyet fazla alıyor. BSL 1,95, TBL 1,96 (8.000'er sezon). İki yeni kuralla: Rol oyuncusu (maç başı
-≤7 top, ≥8 VP; BSL +5 / +7,5, TBL +4 / +6) ve Köşe şutörü (≤8 top, ≥1 üçlük; +3 / +4,5); basamak 1 / 2+ oyuncu. Kimya kurallarını
-büyütmek denendi, geri alındı: kimyayı bilmeyen oyuncu onları düz oyuncuyla aynı sıklıkta tutturuyor.
+Kullanıcı: "insanlar beşine bakınca blok, top çalma, ribaund, üçlük, onlara bakıp seçim yapsınlar". Beşin toplam ribaundu, bloğu, top
+çalması, asisti ve üçlüğü üç basamaklı barem (`DALLAR`, puan `P_DAL`: BSL 1 / 5 / 11, TBL 1 / 7 / 14). Seçim panosunda ve telefonda panelin
+tepesinde toplamlar yazar. Şansa / çarka bağlı kimya 0,5 / 1 / 1,5 (`P_SANS`). "Pota koruyucu var" yerine Blok baremi geldi.
+
+`?denge-testi`: `DengeTesti(lig, n, tohum, "bakan")` VP'ye ve sahadaki kurallara bakan, `"saha"` gizli gücü de bilen oyuncu (ikisi de kimyayı
+bilmez, ileriyi düşünür). Düz oyuncuya (`"vp"`) farkları: BSL 1,76 / 2,00, TBL 1,43 / 1,78 galibiyet (6.000'er sezon). Oyun kolaylaştı:
+düz oyuncu BSL 20,9, TBL 23,0; yenilgisiz sezon %0,7 / %1,2.
 
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 
