@@ -1426,7 +1426,8 @@
     const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), say = (f) => os.filter(f).length, en = (k) => os.reduce((a, o) => Math.max(a, o[k] || 0), 0);
     // 2026-12-17 (kullanıcı: "şu kısmı daha güzel yapalım") kart düzeni; 2026-12-25 (kullanıcı: "istersen daha güzelleştirebilirsin"):
     // beş dal yan yana kutu (büyük değer + basamak çizgileri), Dengeli beş ve Dış şut bol altında geniş kutu, ihtiyaçlar tek sıra.
-    // Renk aynı: tutmayan kırmızı, tutan yeşil. Dalın köşesindeki nokta: Dengeli beş için yetiyor.
+    // Renk aynı: tutmayan kırmızı, tutan yeşil. Turkuaz dal: kendi puanına yetmiyor ama Dengeli beş'e sayılıyor (kullanıcı: "3 aldım
+    // görünüyor, niye dengeli beşte 4 görünüyor"; önce kutu kırmızıydı, köşesinde nokta vardı). Kırmızı olmayan her dal Dengeli beş'e girer.
     const kt = (iyi, ad, b, bn) => '<span class="kt ' + (iyi ? "ok" : "yok") + '"><i class="ik">' + (iyi ? "✓" : "✕") + "</i>" + ad + nokta(b, bn) + "</span>";
     const cizgi = (n, bn) => '<span class="cz">' + Array.from({ length: bn }, (_, i) => '<i class="' + (i < n ? "dolu" : "") + '"></i>').join("") + "</span>";
     const bas = (ad, l) => { const n = l.filter(Boolean).length; return '<div class="pn-bas"><b>' + ad + '</b><span class="pn-yol"><i style="width:' + 100 * n / l.length + '%"></i></span><em>' + n + "/" + l.length + "</em></div>"; };
@@ -1443,7 +1444,7 @@
     if (say((o) => o.uz && (o.u3 || 0) < K.boyali - EPS) >= 2) uyari.push([false, "Boyalı alan kalabalık"]);
     const iht = [[sutor, sutor ? "Şutör var" : "Şutör yok"], [pota, pota ? "Pota korunuyor" : "Pota boş"], [rib, rib ? "Ribaund tamam" : "Ribaund alan yok"], [pas, pas ? "Paylaşım iyi" : "Paylaşım zayıf"]];
     return '<div class="pano">' + bas("Beşin", dal.map((x) => x.b > 0).concat([dengeN >= 3, dis])) +
-      '<div class="pn-dal">' + dal.map((x) => '<span class="dl ' + (x.b > 0 ? "ok" : "yok") + '"' + (x.b ? ' title="' + x.b + '. basamak"' : "") + ">" + (yeten.indexOf(x.ad) >= 0 ? '<i class="yet"></i>' : "") + "<small>" + x.ad + "</small><b>" + virgul1(x.x) + "</b>" + cizgi(x.b, x.bn) + "</span>").join("") + "</div>" +
+      '<div class="pn-dal">' + dal.map((x) => '<span class="dl ' + (x.b > 0 ? "ok" : yeten.indexOf(x.ad) >= 0 ? "yet" : "yok") + '" title="' + (x.b ? x.b + ". basamak" : yeten.indexOf(x.ad) >= 0 ? "Dengeli beş için yetiyor, kendi puanı için az" : "yetmiyor") + '">' + "<small>" + x.ad + "</small><b>" + virgul1(x.x) + "</b>" + cizgi(x.b, x.bn) + "</span>").join("") + "</div>" +
       '<div class="pn-iki"><span class="gn ' + (dengeN >= 3 ? "ok" : "yok") + '"><small>Dengeli beş</small>' + '<span class="cz nk">' + dal.map((x) => '<i class="' + (yeten.indexOf(x.ad) >= 0 ? "dolu" : "") + '" title="' + x.ad + '"></i>').join("") + "</span><b>" + dengeN + "/5</b></span>" +
       '<span class="gn ' + (dis ? "ok" : "yok") + '"><small>Dış şut bol</small>' + cizgi(disB, 3) + "<b>" + (dis ? "✓" : "✕") + "</b></span></div>" +
       bas("İhtiyaçlar", iht.map((x) => x[0])) + '<div class="pn-iht">' + iht.map((x) => kt(x[0], x[1])).join("") + "</div>" +
