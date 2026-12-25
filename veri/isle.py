@@ -44,11 +44,13 @@ KUL_REF, KUL_DK = 11.85, 0.44
 # gerçeğe uyuma katkısı yok denecek kadar az: önceki sezon gücü → galibiyet BSL r 0,708 → 0,707, TBL 0,514 → 0,513.
 KUL_TAVAN = {"bsl": 3.0, "tbl": 6.0}
 # Takım payı (2026-12-25; kullanıcı güç hesabının tamamını Claude'a bıraktı, "benim verdiğim sıralama sistemine bağlı kalmak zorunda
-# değilsin"). Lig sırası tablosu (SIRA_PAYI, 2026-11-26) yerine takımın maç başı sayı farkı (averaj):
-#   pay = max(-8, averaj) × puan × yıldız kısması + sabit
+# değilsin"). Lig sırası tablosu (SIRA_PAYI, 2026-11-26) yerine takımın seviyesi: maç başı sayı farkı (averaj) ile galibiyet oranı yarı yarıya.
+#   seviye = 0,5 × averaj + 0,5 × GALIBIYET_AVERAJ × (galibiyet oranı − 0,5);  pay = max(-8, seviye) × puan × yıldız kısması + sabit
+# * Neden galibiyet de var: yalnız averajla, az farkla çok kazanan kadrolar fazla düşüyordu (Fener 2024-25, 27-3 ama averaj +8,6: ilk beşi
+#   388 takım içinde 123.). GALIBIYET_AVERAJ: galibiyet oranını averajla aynı yayılıma getirir (ölçülen BSL 36,3, TBL 35,1).
 # * Neden averaj: sıra tablosunda komşu sıralar arasında uçurum vardı (BSL 2. → 3. 40 dakikada 3,6 güç) ve en güçlü 100 oyuncunun 72'si ilk iki sıradandı.
-# * Tahmin sınavı (önceki sezonun kadrosu → bu sezonun averajı; takımın eski seviyesi sabit, sezon dışarıda bırakarak): BSL 0,604 → 0,624
-#   (fark %90 aralığı [+0,004, +0,035]), TBL 0,347 → 0,348 ([-0,015, +0,015], yani aynı). Aralıklar çok sayıda aday denendiği için iyimser.
+# * Tahmin sınavı (önceki sezonun kadrosu → bu sezonun averajı; takımın eski seviyesi sabit, sezon dışarıda bırakarak): BSL 0,604 → 0,630
+#   (fark %90 aralığı [+0,012, +0,040]; yalnız averajla 0,624), TBL 0,347 → 0,351 ([-0,010, +0,017], yani aynı). Aralıklar çok sayıda aday denendiği için iyimser.
 # * Alt sınır -8: sınırsızken ezilen takımların oyuncusu eksi güce iniyordu (İTÜ 2005-06, averaj ~-27); -8'in altı tahmine bir şey katmıyor.
 # * Üst sınır yok: büyük averajı kısmak (tanh) şampiyon seviyesini sıkıştırıyordu, maçların %93'ünü kazanan takıma eğri %80 veriyordu.
 # * Yıldız kısması yalnız artı averajda: VP'den gelen gücü ilk beş ortalamasının (ort) üstünde olana iyi takımın payı daha az, altında
@@ -57,16 +59,28 @@ KUL_TAVAN = {"bsl": 3.0, "tbl": 6.0}
 # * Dakika çarpanı yok (önce en az 28 dk sayılıyordu): payı oyuncunun süresiyle çarpmak BSL'de tahmini bozuyor, TBL'de fark etmiyor.
 # * sabit: ilk beş oyuncusunun ortalama gücü eskisiyle aynı kalsın; kural puanlarının güce göre ağırlığı değişmesin.
 # * puan bir tık büyüyünce (+0,05) tahmin çok az iyileşiyor, ama oyun zorlaşıyor ve çarktan gelen takım kararı eziyor; bilerek küçük.
-TAKIM_PAYI = {"bsl": {"puan": 0.35, "yildiz": 0.3, "sabit": 1.21, "ort": 11.0, "ss": 3.1},
-              "tbl": {"puan": 0.30, "yildiz": 0.3, "sabit": 1.00, "ort": 11.2, "ss": 4.2}}
+TAKIM_PAYI = {"bsl": {"puan": 0.35, "yildiz": 0.3, "sabit": 1.24, "ort": 11.0, "ss": 3.1},
+              "tbl": {"puan": 0.30, "yildiz": 0.3, "sabit": 1.02, "ort": 11.2, "ss": 4.2}}
 AVERAJ_ALT = -8.0
+GALIBIYET_KARISIM, GALIBIYET_AVERAJ = 0.5, 36.0
 
 
-def takim_payi(lig, net, ozu):
-    """Takımın averajından oyuncunun gücüne eklenen pay (güvenle çarpılmadan önce). ozu: oyuncunun VP'den gelen gücü."""
+def takim_seviyesi(tk):
+    """Averaj ile galibiyet oranının karışımı, averaj biriminde (maç başı sayı farkı). Derecesi olmayan takımda yalnız averaj."""
+    try:
+        g, m = map(int, (tk.get("gercek") or "").split("-"))
+    except ValueError:
+        return tk["net"]
+    if g + m == 0:
+        return tk["net"]
+    return (1 - GALIBIYET_KARISIM) * tk["net"] + GALIBIYET_KARISIM * GALIBIYET_AVERAJ * (g / (g + m) - 0.5)
+
+
+def takim_payi(lig, seviye, ozu):
+    """Takımın seviyesinden (takim_seviyesi) oyuncunun gücüne eklenen pay (güvenle çarpılmadan önce). ozu: oyuncunun VP'den gelen gücü."""
     e = TAKIM_PAYI[lig]
-    kisma = min(1.6, max(0.4, 1 - e["yildiz"] * (ozu - e["ort"]) / e["ss"])) if net > 0 else 1.0
-    return e["puan"] * max(AVERAJ_ALT, net) * kisma + e["sabit"]
+    kisma = min(1.6, max(0.4, 1 - e["yildiz"] * (ozu - e["ort"]) / e["ss"])) if seviye > 0 else 1.0
+    return e["puan"] * max(AVERAJ_ALT, seviye) * kisma + e["sabit"]
 
 
 # Top kullanımı çakışması: güç sabitken ilk beşin toplam kullanımı (şut + 0,44 serbest atış + top kaybı) arttıkça galibiyet
@@ -810,13 +824,14 @@ def main():
         for s, sezon_kayit, ort, Ls in kayitlar:
             olcek = genel / ort
             for tk in sezon_kayit:
+                seviye = takim_seviyesi(tk)
                 for o in tk["oyuncular"]:
                     guven = guven_mac(o, tk) / (guven_mac(o, tk) + GUVEN_MAC)
                     o["m"] = motor_vektor(o, Ls, La)
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
                     ozu = o.pop("_ham") * olcek
                     kul_payi = min(KUL_TAVAN[lig], KUL_GUC_LIG[lig] * ((o["kul"] or 0) - min(KUL_REF, KUL_DK * o["dk"])))
-                    o["g"] = round(ozu + (BETA * takim_payi(lig, tk["net"], ozu) + GAMMA * o["verim"] - kul_payi) * guven, 2)
+                    o["g"] = round(ozu + (BETA * takim_payi(lig, seviye, ozu) + GAMMA * o["verim"] - kul_payi) * guven, 2)
                 bes = tk["oyuncular"][:5]
                 R = sum(o["g"] for o in bes) + denge(bes, esik[lig])
                 if tk["gercek"] and not tk.get("devam"):  # galibiyet eğrisi yalnız biten sezonlardan
