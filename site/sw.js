@@ -1,7 +1,7 @@
 // Pota Altı 30-0 servis çalışanı. Kapsamı yalnız /pota-30-0/: aynı sitedeki Pota Altı uygulamasının (kökteki sw.js)
 // yerine bu klasörün sayfalarını bu çalışan denetler. Ağ öncelikli: güncel dosya varsa o gelir, bağlantı yoksa son
 // görülen dosyalar açılır (tek başına mod ve vs AI internetsiz oynanır; 2 kişilik oda internet ister).
-// Yalnız sitenin kendi dosyaları önbelleğe alınır; Firebase, yazı tipleri ve logolar doğrudan ağa gider.
+// Yalnız sitenin kendi dosyaları önbelleğe alınır; Firebase, yazı tipleri ve TBF logoları doğrudan ağa gider (logo/ sitenin kendisinde).
 const ONBELLEK = "pota-30-0-v5";
 const KABUK = ["./", "index.html", "oyun.js", "baglanti.js", "firebase-ayar.js", "veri/bsl.js", "veri/tbl.js",
   "manifest.webmanifest", "simge-192.png", "simge-512.png", "apple-touch-icon.png", "simge-64.png"];

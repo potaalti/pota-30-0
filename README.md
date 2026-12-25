@@ -24,8 +24,9 @@ veri `site/veri/*.js` içinde gömülü. Ham TBF önbelleği (`veri/ham/`, 44 MB
   (Wikidata kapsamı %31). TBL'de iki tarafa da uyan (mevkileri 3 ve 4'ü kapsayan) oyuncu cezasız her yere konur, mevki
   dışı ×0,7 (2026-11-20'ye kadar ×0,88). TBL oyuncu-sezonları: 1.501 Arka, 623 Ön, 432 ikisi birden. (2026-11-20, kullanıcı: önce Arka 1-2 / Ön 3-5
   idi; kısa forvetler yanlışlıkla öndeydi.)
-- BSL'de beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot. Diziliş 2 Arka 3 Ön (1-2-3-4-5) ya da
-  3 Arka 2 Ön (1-2-gard-4-5); sezon oynanana kadar değiştirilebilir. Komşu mevki ×0,92, daha uzağı ×0,7 (2026-11-20'ye kadar ×0,80).
+- BSL'de beş mevki: 1 oyun kurucu, 2 şutör, 3 kısa forvet, 4 uzun forvet, 5 pivot. Her oyun 1-2-3-4-5 ile başlar; sahadaki bir yere
+  basılı tutunca o yerin mevkisi değiştirilir (2026-12-25; önce düğme sırasıydı). İzinli beşliler: 1-2-3-4-5, 1-1-2-4-5, 1-2-2-4-5,
+  1-1-3-4-5, 1-3-3-4-5, 1-1-2-3-5, 1-2-2-3-5, 1-2-3-3-5, 1-2-3-4-4. TBL'de Kısa / Uzun: 2 Kısa 3 Uzun ya da 3 Kısa 2 Uzun düğmeleri.
 - En az 1 Türk (BSL) / 3 Türk (TBL), aynı oyuncu bir kez, her takım-sezondan bir oyuncu.
 - Bir "başka takım" (yeni takım-sezon) ve bir "başka sezon" (aynı kulübün başka sezonu; kulüp kimliği TBF teamId) hakkı.
 - Sonuç: kayıt, harf notu (A+ … F), en iyi seçim, en büyük zayıflık, döküm.
@@ -336,6 +337,11 @@ oyuncularınkine denk (11-18 Aralık sayacı: 540 lig sezonu, 23,4 galibiyet, %2
 | vp | 20,3 (20,3) | %23 (25) | %0,8 (0,3) | 21,9 (21,7) | %14 (14) | %0,7 (0,2) |
 | bakan | 22,4 (21,6) | %35 (34) | %1,7 (0,4) | 23,1 (22,4) | %19 (18) | %0,9 (0,3) |
 | usta | 23,0 (22,1) | %42 (39) | %2,2 (0,6) | 24,3 (23,6) | %25 (23) | %1,9 (0,6) |
+
+## Logolar
+
+Dönemin logosu TBF'den gelir. Açılmazsa `site/logo/<kulüp numarası>.webp` (2026-27'nin 32 takımı, pota-alti-app'teki kopyalardan; BSL
+takım-sezonlarının ~%66'sı, TBL'nin ~%42'si), o da yoksa baş harfler. TBF'den üç logo üst üste gelmezse o sayfada bir daha sorulmaz.
 
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 
