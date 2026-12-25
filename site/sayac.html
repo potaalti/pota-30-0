@@ -143,10 +143,10 @@ details[open]>summary::before{content:"▾ "}
   // 2026-12-10 (kullanıcı: "sayacı güncelleyelim, bugün baya güncelleme yaptık"): yeni milat yk2 = 10 Aralık düzeni (kural düzeni,
   // seri etkisi, diklik 1,0). "Önce" artık sayacın başı değil, bir önceki milat (yk1: 30 Kasım kuralları) altındaki sezonlar.
   // 2026-12-18: yeni milat yk3 = kullanım düzeni (top kullanımı oyuncu gücünde, "Top yetmiyor" kalktı); "önce" yk2.
-  const MILAT = { gun: "2026-12-18", id: "yk3", ad: "Kullanım düzeni", aciklama: "top kullanımı oyuncu gücünde, Top yetmiyor kalktı; TBL kural ayarı (Rotasyon kalktı)", onceId: "yk2", onceAd: "10 Aralık düzeni", onceGun: "2026-12-10" };
-  // 2026-12-18 akşam (kullanıcı: "tbl sayacını da 00.00da sıfırla"): TBL için 19 Aralık 00.00'dan (İstanbul günü) yeni dönem. Veri yine m/yk3
-  // altında; günler ayrılır: TBL'de önce = yk3'ün 19 Aralık'tan önceki günleri, sonra = 19 Aralık'tan beri. BSL'de değişiklik yok.
-  const LIG_MILAT = { tbl: { gun: "2026-12-19", ad: "Kimya düzeni", aciklama: "4 Türk Yerli omurga, seçimle tutan kimya kuralları ×1,5" } };
+  // 2026-12-25: yeni milat yk4 = Dengeli beş düzeni; iki ligde de kurallar ve güçler değişti. "Önce" yk3 (TBL'de 19 Aralık'taki Kimya düzeninden beri).
+  const MILAT = { gun: "2026-12-25", id: "yk4", ad: "Dengeli beş düzeni", aciklama: "ribaund, blok, top çalma, asist, üçlük puanları; Dengeli beş; güç ayarları; galibiyetler daha yayılmış", onceId: "yk3", onceAd: "18 Aralık düzeni", onceGun: "2026-12-18", onceLig: { tbl: "2026-12-19" } };
+  // Yalnız bir lig için gün sınırı gerekirse: { tbl: { gun, ad, aciklama } } (18-25 Aralık'ta TBL'de Kimya düzeni böyle ayrıldı)
+  const LIG_MILAT = {};
   const sadece = (o, lg) => { const r = {}; Object.entries(o || {}).forEach(([k, v]) => { if (k.startsWith(lg + "_")) r[k] = v; }); return r; };
   // Hedef: oyunun simülasyonunda gerçekçi oyuncu (2026-11-30). Şampiyonluk için hedef yok (2026-12-10 kullanıcı).
   // 2026-12-25: hedef değil, Dengeli beş düzeninde simülasyonun sıradan oyuncusu (kullanıcı bu iş için galibiyet ve 30-0 hedefini kaldırdı).
@@ -326,7 +326,7 @@ details[open]>summary::before{content:"▾ "}
     if (LM) { const o = {}, s2 = {}; Object.keys(mm).forEach((k) => { (k < LM.gun ? o : s2)[k] = mm[k]; }); return { once: milatListe(o), sonra: milatListe(s2) }; }
     if (MILAT.onceId) { // önce: bir önceki milat, milat gününden önceki günler (10 Aralık'ta sürümler karışık oynandı)
       const mo = (veri && veri.m && veri.m[MILAT.onceId]) || {}, o = {};
-      Object.keys(mo).forEach((k) => { if (k < MILAT.gun) o[k] = mo[k]; });
+      Object.keys(mo).forEach((k) => { if (k < MILAT.gun && k >= ((lg && MILAT.onceLig && MILAT.onceLig[lg]) || "")) o[k] = mo[k]; });
       return { once: milatListe(o), sonra: milatListe(mm) };
     }
     const once = aralikGunleri(BASLANGIC, MILAT.gun), md = mm[MILAT.gun];
@@ -385,8 +385,8 @@ details[open]>summary::before{content:"▾ "}
 
   // ---- kural sayımı: gerçek oyunlarda kurulan beşlerin yüzde kaçında hangi kural, hangi basamakta tuttu ----
   // 2026-12-18 (kullanıcı: "BSL'yi de sıfırlamışsın"): yk3'te BSL'nin kural eşikleri değişmedi (yalnız Top yetmiyor kalktı), kural sayımı
-  // önceki dönemle birlikte. TBL'de eşikler değiştiği için yalnız yeni dönem. Sonuçlar ve güç iki ligde de ayrı (top kullanımı güce girdi).
-  const KURAL_ONCEKIYLE = { bsl: true };
+  // önceki dönemle birlikteydi. 2026-12-25: iki ligde de eşikler değişti, kural sayımı yalnız yeni dönemden.
+  const KURAL_ONCEKIYLE = {};
   function kuralKarti(ic) {
     const t = topla(milatGunleri().sonra);
     Object.keys(LIG_MILAT).forEach((lg) => { // TBL: yalnız kendi milatından beri
@@ -421,7 +421,7 @@ details[open]>summary::before{content:"▾ "}
       kap.append(sut);
     });
     kart.append(kap);
-    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Çubuk: kuralın tuttuğu beşlerin payı; koyu 1. basamak, açıldıkça 2. ve 3. basamak (üstüne gelince basamak basamak). Kurulan her beş bir kez sayılır. TBL: yalnız " + gunEtiket(LIG_MILAT.tbl.gun) + " 00.00'dan beri oynanan sezonlar; BSL: eşikleri değişmediği için " + (MILAT.onceAd || "önceki dönem") + " de dahil."));
+    kart.append(el("p", { class: "not", style: "margin:8px 0 0" }, "Çubuk: kuralın tuttuğu beşlerin payı; koyu 1. basamak, açıldıkça 2. ve 3. basamak (üstüne gelince basamak basamak). Kurulan her beş bir kez sayılır; yalnız " + MILAT.ad + " (" + gunEtiket(MILAT.gun) + "'dan beri)."));
   }
 
   // ---- güç, sıra ve play-off (2026-12-10, kullanıcı: diklik, takım sırası payı ve play-off desteğini gerçek oyuncunun beşleriyle yorumlamak) ----

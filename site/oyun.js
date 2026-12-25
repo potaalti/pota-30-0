@@ -2203,7 +2203,8 @@
   // seri etkisi, diklik 1,0). yk1 (30 Kasım – 10 Aralık) sayaçta "önce" olarak kalır.
   // 2026-12-18 (kullanıcı kullanım konusunu Claude'a bıraktı): yeni milat yk3 = kullanım düzeni (top kullanımı oyuncu gücünde,
   // BSL 0,4 · TBL 0,6; "Top yetmiyor" kuralı kalktı). Güçler değiştiği için ortalama galibiyet ve güç kaydı yk2'den ayrı izlenir.
-  const MILAT_ID = "yk3";
+  // 2026-12-25: yeni milat yk4 = Dengeli beş düzeni (beş dal, güç ayarları, yayılım); iki ligde de kurallar ve güçler değişti.
+  const MILAT_ID = "yk4";
   function sayacGun() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }); }
   function acilisSay() {
     const gun = sayacGun(), g = "gun/" + gun + "/", y = ["toplam/acilis", g + "acilis"];
