@@ -339,6 +339,11 @@ oyuncularınkine denk (11-18 Aralık sayacı: 540 lig sezonu, 23,4 galibiyet, %2
 | bakan | 22,4 (21,6) | %35 (34) | %1,7 (0,4) | 23,1 (22,4) | %19 (18) | %0,9 (0,3) |
 | usta | 23,0 (22,1) | %42 (39) | %2,2 (0,6) | 24,3 (23,6) | %25 (23) | %1,9 (0,6) |
 
+## Seçim panosu (2026-12-25)
+
+Seçerken yalnız beşin beş toplamı (renksiz) ve eksiler (ihtiyaçlar, Dikkat) görünür. Artı kuralların göstergesi yok: Dengeli beş sayacı ve
+dalların rengi bir gün denendi, kullanıcı kaldırttı ("bakıp bakıp 5 yaparlar, bilginin önemi kalmaz"). Tutan kurallar sezon sonunda görünür.
+
 ## Logolar
 
 Dönemin logosu TBF'den gelir. Açılmazsa `site/logo/<kulüp numarası>.webp` (2026-27'nin 32 takımı, pota-alti-app'teki kopyalardan; BSL

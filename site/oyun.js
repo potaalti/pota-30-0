@@ -1194,7 +1194,7 @@
       return '<span class="' + (e.d >= 0 ? "arti" : "eksi") + (kim ? " kimli" : "") + '" title="' + kac(e.aciklama) + '"' + (kim ? ' data-kim="' + kac(kim) + '" role="button" tabindex="0"' : "") + ">" +
         kac(e.ad) + nokta(e.b, e.bn) + " " + (e.d > 0 ? "+" : "") + e.d.toFixed(1) + (kim ? " ▾" : "") + "</span>"; };
     const etkiSatir = (r, b) => { const l = r.h.etkiler.filter((e) => etkiBasligi(e) === b);
-      return '<div class="etkiler rol-satir"><b>' + b + "</b>" + (l.length ? l.map((e) => etkiCip(e, r)).join("") : '<span class="ipucu" style="margin:0">Dengeli</span>') + "</div>"; };
+      return '<div class="etkiler rol-satir"><b>' + b + "</b>" + (l.length ? l.map((e) => etkiCip(e, r)).join("") : '<span class="ipucu" style="margin:0">Artı eksi yok</span>') + "</div>"; };
     const macListesi = (r) => '<details class="dokum-kap"><summary>' + (S.cift ? kac(r.taraf.ad) + ": " : "") + "maç maç</summary><ol class=\"mac-liste\">" +
       r.maclar.map((m, i) => '<li class="' + (m.g ? "G" : "M") + '"><b>' + (m.g ? "G" : "M") + "</b> " + kac(m.rakip.ad) + " <span class=\"ipucu\">" + m.rakip.sezon + " · " + (m.ev > 0 ? "iç saha" : "deplasman") +
         (m.seriEk ? ' · <span class="' + (m.seriEk > 0 ? "arti" : "eksi") + '">seri ' + (m.seriEk > 0 ? "+" : "−") + Math.round(Math.abs(m.seriEk) * 100) + "</span>" : "") +
@@ -1425,28 +1425,22 @@
     const K = kural(), os = taraf.bes.filter(Boolean).map((p) => p.o);
     const top = (k) => os.reduce((a, o) => a + (o[k] || 0), 0), say = (f) => os.filter(f).length, en = (k) => os.reduce((a, o) => Math.max(a, o[k] || 0), 0);
     // 2026-12-17 (kullanıcı: "şu kısmı daha güzel yapalım") kart düzeni; 2026-12-25 (kullanıcı: "istersen daha güzelleştirebilirsin"):
-    // beş dal yan yana kutu (büyük değer + basamak çizgileri), Dengeli beş ve Dış şut bol altında geniş kutu, ihtiyaçlar tek sıra.
-    // Renk aynı: tutmayan kırmızı, tutan yeşil. Turkuaz dal: kendi puanına yetmiyor ama Dengeli beş'e sayılıyor (kullanıcı: "3 aldım
-    // görünüyor, niye dengeli beşte 4 görünüyor"; önce kutu kırmızıydı, köşesinde nokta vardı). Kırmızı olmayan her dal Dengeli beş'e girer.
+    // beş dalın toplamı yan yana kutuda, altında ihtiyaçlar. Aynı gece (kullanıcı: "bu göstergeleri yapmayalım, insanlar takip edemesin;
+    // bakıp bakıp 5 yaparlar, bilginin önemi kalmaz"): artı kuralların göstergeleri kalktı (Dengeli beş sayacı, dalların rengi ve basamak
+    // çizgileri, Dış şut bol). Toplamlar renksiz; neyin yettiğini oyuncu bilir, tutan kurallar sezon sonunda görünür. Eksiler uyarmaya devam eder.
     const kt = (iyi, ad, b, bn) => '<span class="kt ' + (iyi ? "ok" : "yok") + '"><i class="ik">' + (iyi ? "✓" : "✕") + "</i>" + ad + nokta(b, bn) + "</span>";
-    const cizgi = (n, bn) => '<span class="cz">' + Array.from({ length: bn }, (_, i) => '<i class="' + (i < n ? "dolu" : "") + '"></i>').join("") + "</span>";
     const bas = (ad, l) => { const n = l.filter(Boolean).length; return '<div class="pn-bas"><b>' + ad + '</b><span class="pn-yol"><i style="width:' + 100 * n / l.length + '%"></i></span><em>' + n + "/" + l.length + "</em></div>"; };
-    const u3 = os.map((o) => o.u3 || 0).sort((a, b) => b - a), dis = u3.length >= 4 && u3[3] >= K.dis - EPS;
-    const disB = !dis ? 0 : u3.length < 5 ? 1 : 1 + (u3[4] >= 0.5 - EPS ? 1 : 0) + (u3[4] >= K.dis - EPS ? 1 : 0);
     const asT = top("as"), blM = en("bl"), kul = top("kul"), pay = kul > 0 ? 100 * en("kul") / kul : 0;
-    const sutor = dis || en("u3") >= K.sutor[0][0] - EPS;
+    const sutor = en("u3") >= K.sutor[0][0] - EPS || say((o) => (o.u3 || 0) >= K.dis - EPS) >= 4; // Dış şut bol tutarsa "Şutör yok" düşer
     const pota = blM >= K.potaBos[0][0] - EPS, rib = top("rb") >= K.rb[0][0] - EPS, pas = asT >= K.asAlt[0][0] - EPS;
-    const yeten = yeterliDallar(os), dengeN = yeten.length, dal = dallar(os);
     const uyari = [];
     if (basUst(top("tk"), K.tk[0])) uyari.push([false, "Top kaybı baremi", basUst(top("tk"), K.tk[0]), K.tk[0].length]);
     if (K.kul && basAsiri(kul, K.kul[0])) uyari.push([false, "Top yetmiyor", basAsiri(kul, K.kul[0]), K.kul[0].length]); // kural tablosunda varsa
     if (os.length === 5 && basAsiri(pay, K.tekKisi[0])) uyari.push([false, "Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi[0].length]);
     if (say((o) => o.uz && (o.u3 || 0) < K.boyali - EPS) >= 2) uyari.push([false, "Boyalı alan kalabalık"]);
     const iht = [[sutor, sutor ? "Şutör var" : "Şutör yok"], [pota, pota ? "Pota korunuyor" : "Pota boş"], [rib, rib ? "Ribaund tamam" : "Ribaund alan yok"], [pas, pas ? "Paylaşım iyi" : "Paylaşım zayıf"]];
-    return '<div class="pano">' + bas("Beşin", dal.map((x) => x.b > 0).concat([dengeN >= 3, dis])) +
-      '<div class="pn-dal">' + dal.map((x) => '<span class="dl ' + (x.b > 0 ? "ok" : yeten.indexOf(x.ad) >= 0 ? "yet" : "yok") + '" title="' + (x.b ? x.b + ". basamak" : yeten.indexOf(x.ad) >= 0 ? "Dengeli beş için yetiyor, kendi puanı için az" : "yetmiyor") + '">' + "<small>" + x.ad + "</small><b>" + virgul1(x.x) + "</b>" + cizgi(x.b, x.bn) + "</span>").join("") + "</div>" +
-      '<div class="pn-iki"><span class="gn ' + (dengeN >= 3 ? "ok" : "yok") + '"><small>Dengeli beş</small>' + '<span class="cz nk">' + dal.map((x) => '<i class="' + (yeten.indexOf(x.ad) >= 0 ? "dolu" : "") + '" title="' + x.ad + '"></i>').join("") + "</span><b>" + dengeN + "/5</b></span>" +
-      '<span class="gn ' + (dis ? "ok" : "yok") + '"><small>Dış şut bol</small>' + cizgi(disB, 3) + "<b>" + (dis ? "✓" : "✕") + "</b></span></div>" +
+    return '<div class="pano"><div class="pn-bas"><b>Beşinin toplamı</b></div>' +
+      '<div class="pn-dal">' + dallar(os).map((x) => '<span class="dl"><small>' + x.ad + "</small><b>" + virgul1(x.x) + "</b></span>").join("") + "</div>" +
       bas("İhtiyaçlar", iht.map((x) => x[0])) + '<div class="pn-iht">' + iht.map((x) => kt(x[0], x[1])).join("") + "</div>" +
       (uyari.length ? '<div class="pn-uyari"><b>Dikkat</b>' + uyari.map((x) => '<span class="kt">' + x[1] + nokta(x[2], x[3]) + "</span>").join("") + "</div>" : "") + "</div>";
   }
@@ -1626,7 +1620,7 @@
     }).join("") : '<div class="bos" style="padding:20px">Bu süzgeçle oyuncu yok</div>';
     // panelin üst şeridi (telefonda panel küçükken de görünür) ve panel içindeki beş (telefonda sahayı görmeden seçtiklerin)
     $("seciliSerit").innerHTML = S.secili ? "Seçili: <b>" + kac(S.secili.ad) + '</b> <button class="cip birak" data-birak="1">✕ Vazgeç</button>'
-      : a !== null && !zor && taraf.bes.some(Boolean) ? '<span class="soluk bes-ozet">' + dallar(taraf.bes.filter(Boolean).map((p) => p.o)).map((x) => '<b class="' + (x.b ? "tamam" : "") + '">' + virgul1(x.x) + "</b> " + DAL_KISA[x.ad]).join(" · ") + "</span>" // beşinin toplamları
+      : a !== null && !zor && taraf.bes.some(Boolean) ? '<span class="soluk bes-ozet">' + dallar(taraf.bes.filter(Boolean).map((p) => p.o)).map((x) => '<b>' + virgul1(x.x) + "</b> " + DAL_KISA[x.ad]).join(" · ") + "</span>" // beşinin toplamları
       : '<span class="soluk">' + (a !== null ? "Oyuncu seç" : sira !== null ? "Sıra: " + kac(S.taraflar[sira].ad) : "") + "</span>";
     $("panelBoy").textContent = oku("panelBoy", "tam") === "yarim" ? "▴ Büyüt" : "▾ Küçült";
     Array.prototype.forEach.call(document.querySelectorAll("#seciliSerit [data-birak]"), (b) => { b.onclick = secimiBirak; });
