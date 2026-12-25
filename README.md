@@ -120,7 +120,10 @@ veri `site/veri/*.js` içinde gömülü. Ham TBF önbelleği (`veri/ham/`, 44 MB
 
 - Oyuncu gücü = o sezonki VP ortalaması; az maç oynayanlar yedek seviyesine (5) çekilir: `(maç×VP + 8×5) / (maç + 8)`.
   Sezonlar arası VP ölçeği farkı, her sezonun ortalama ilk beş gücüne göre normalleştirilir.
-- Buna takımın maç başı sayı averajından dakika payı eklenir: `sayılan(averaj) × dk/40` (2026-11-17'ye kadar `0,6 × averaj`,
+- **Takım payı, bugünkü hâli (2026-12-25):** `max(−8, averaj) × puan × yıldız kısması + sabit` (`TAKIM_PAYI`, `takim_payi`); averajın her sayısı
+  BSL 0,35, TBL 0,30 güç, dakika çarpanı yok. Lig sırası tablosunun (`SIRA_PAYI`) yerine geçti; gerekçe ve ölçümler `veri/isle.py`'de.
+  Aşağıdaki maddeler bu payın geçmişidir.
+- (Eski) Buna takımın maç başı sayı averajından dakika payı eklenirdi: `sayılan(averaj) × dk/40` (2026-11-17'ye kadar `0,6 × averaj`,
   sonra geri testle `1,0 × averaj`, alt sınır −8).
   2026-11-20 (kullanıcı: "liderler ödüllendirilsin, geri kalan çok öldürülmesin") averaj ligine göre bir eğriden geçer
   (`AVERAJ_EGRI`): averaj ≥ 0 iken `c + p×averaj + q×max(0, averaj−k)`, eksiyken `c + s×max(−12, averaj)`;

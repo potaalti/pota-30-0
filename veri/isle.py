@@ -17,7 +17,7 @@ GUVEN_MAC = 6        # bu kadar maçta güvenin yarısı (2026-12-18 kullanıcı
 EN_AZ_MAC = 6         # kadroda görünmek için en az maç
 # TBF bu sezonlarda yalnız sayı tutmuş (dakika, ribaund, asist yok): oyuna alınmaz
 EKSIK_SEZON = {("bsl", "2004-2005"), ("bsl", "2006-2007")}
-BETA = float(os.environ.get("BETA", "1.0"))  # takım averajından (maç başı sayı farkı × dakika/40) gelen pay
+BETA = float(os.environ.get("BETA", "1.0"))  # takım payının (TAKIM_PAYI) çarpanı
 # Ağırlıklar geri testle seçildi (2026-11-17, veri/test_sonucu.json): BETA 0,6 → 1,0 takım değiştirenlerde tahmini
 # BSL 0,56 → 0,60, TBL 0,46 → 0,49 yaptı. GAMMA (verimlilik) tahmini iyileştirmedi, 0'da bırakıldı.
 GAMMA = float(os.environ.get("GAMMA", "0"))  # verimlilik katkısı: (TS% − sezon ortalaması) × 2 × şut hacmi
@@ -43,54 +43,32 @@ KUL_REF, KUL_DK = 11.85, 0.44
 # bu kadar güç düşülür. Salyers (Renault 2003-04, VP 19,3) 5,4 ceza yiyip ortalama ilk beş oyuncusunun altında kalıyordu. Uçtaki sertliğin
 # gerçeğe uyuma katkısı yok denecek kadar az: önceki sezon gücü → galibiyet BSL r 0,708 → 0,707, TBL 0,514 → 0,513.
 KUL_TAVAN = {"bsl": 3.0, "tbl": 6.0}
-# Averaj eğrisi (2026-11-20, kullanıcı: "liderler ödüllendirilsin, geri kalan çok öldürülmesin"): doğrusal BETA × averaj
-# yerine ligine göre eğri: sayılan = c + p×averaj + q×max(0, averaj−k) (averaj ≥ 0), c + s×max(−12, averaj) (averaj < 0).
-# Hedef: 10 VP'li oyuncunun gücü takımının sırasına göre BSL lider 14,1 · 2.-4. 12,2 · 5.-8. 10 · orta 9 · son iki 8;
-# TBL 12,5 · 11 · 10 · 9,5 · 8,5. Parametreler bu hedeflere veriden uyduruldu (BSL en büyük sapma 0,02, TBL 0,17).
-# Önceki (BETA 1, alt sınır −8): BSL 14,1 · 12,2 · 9,5 · 7,2 · 5,2; TBL 13,1 · 11,7 · 10,0 · 7,6 · 5,4.
-AVERAJ_EGRI = {"bsl": {"c": 1.5, "p": 0.55, "q": 0.5, "k": 4, "s": 0.35},
-               "tbl": {"c": 1.8, "p": 0.2, "q": 1.1, "k": 6, "s": 0.3}}
+# Takım payı (2026-12-25; kullanıcı güç hesabının tamamını Claude'a bıraktı, "benim verdiğim sıralama sistemine bağlı kalmak zorunda
+# değilsin"). Lig sırası tablosu (SIRA_PAYI, 2026-11-26) yerine takımın maç başı sayı farkı (averaj):
+#   pay = max(-8, averaj) × puan × yıldız kısması + sabit
+# * Neden averaj: sıra tablosunda komşu sıralar arasında uçurum vardı (BSL 2. → 3. 40 dakikada 3,6 güç) ve en güçlü 100 oyuncunun 72'si ilk iki sıradandı.
+# * Tahmin sınavı (önceki sezonun kadrosu → bu sezonun averajı; takımın eski seviyesi sabit, sezon dışarıda bırakarak): BSL 0,604 → 0,624
+#   (fark %90 aralığı [+0,004, +0,035]), TBL 0,347 → 0,348 ([-0,015, +0,015], yani aynı). Aralıklar çok sayıda aday denendiği için iyimser.
+# * Alt sınır -8: sınırsızken ezilen takımların oyuncusu eksi güce iniyordu (İTÜ 2005-06, averaj ~-27); -8'in altı tahmine bir şey katmıyor.
+# * Üst sınır yok: büyük averajı kısmak (tanh) şampiyon seviyesini sıkıştırıyordu, maçların %93'ünü kazanan takıma eğri %80 veriyordu.
+# * Yıldız kısması yalnız artı averajda: VP'den gelen gücü ilk beş ortalamasının (ort) üstünde olana iyi takımın payı daha az, altında
+#   olana daha çok işler (1 - yildiz × sapma/ss, 0,4-1,6 arası). İyi takımın sıradan oyuncusu geniş rotasyonda VP'sinden değerli;
+#   yıldızın üretimi zaten VP'sinde. Eksi averajda ölçülen bir faydası yok.
+# * Dakika çarpanı yok (önce en az 28 dk sayılıyordu): payı oyuncunun süresiyle çarpmak BSL'de tahmini bozuyor, TBL'de fark etmiyor.
+# * sabit: ilk beş oyuncusunun ortalama gücü eskisiyle aynı kalsın; kural puanlarının güce göre ağırlığı değişmesin.
+# * puan bir tık büyüyünce (+0,05) tahmin çok az iyileşiyor, ama oyun zorlaşıyor ve çarktan gelen takım kararı eziyor; bilerek küçük.
+TAKIM_PAYI = {"bsl": {"puan": 0.35, "yildiz": 0.3, "sabit": 1.21, "ort": 11.0, "ss": 3.1},
+              "tbl": {"puan": 0.30, "yildiz": 0.3, "sabit": 1.00, "ort": 11.2, "ss": 4.2}}
+AVERAJ_ALT = -8.0
 
 
-# Lig sırası payı (2026-11-26, kullanıcı): BSL'de takımın gücü averaj yerine doğrudan lig sırasından gelir; Avrupa kupası
-# seviyesi gibi düşünüldü (1-2 Euroleague, 3-4 Eurocup, 5-8 Champions League / Europe Cup). Değerler 40 dakikaya düşen pay;
-# oyuncu dakika/40 × güven kadarını alır. Tablodan sonraki sıralar "diger"; "son" sondan sayılan sıralar (sonuncu, sondan ikinci,
-# ...; ligde kaç takım olursa olsun küme hattı) ve sıra tablosunun önüne geçer. Kullanıcıyla geri teste (gerçeğe uyum) göre ~0,65'e ayarlandı
-# (averaj eğrisinde 0,67, tepe 11 / 9,2 ve 9.-16. sıfır iken 0,62).
-# TBL (2026-11-26, kullanıcının basamakları): 1-2 şampiyonluk yarışı, 3 plase / şampiyonluk adayı, 4-5 play-off iç saha,
-# 6-7 play-off, 8-9 play-in iç saha, 10-11 play-in dış saha, 12-14 orta, sondan 3-4 küme düşme yarışı, son ikisi düştü.
-# 16 takımlı sezonlarda 10-11 0,25 ("boyut"). Kullanıcıyla gerçeğe uyum 0,52'ye ayarlandı (averaj eğrisinde 0,507; TBL'nin
-# sıralı tablolarla tavanı ~0,55-0,57, ama tepe büyüdükçe şampiyonluk düşüyor ve şans artıyor).
-SIRA_PAYI = {"bsl": {"tablo": {1: 11.5, 2: 9.6, 3: 6.0, 4: 5.5, 5: 3.0, 6: 2.0, 7: 1.5, 8: 1.0}, "diger": -1.25, "son": (-2.0, -1.5)},
-             "tbl": {"tablo": {1: 7.25, 2: 6.0, 3: 4.0, 4: 3.0, 5: 3.0, 6: 2.0, 7: 2.0, 8: 1.0, 9: 1.0, 10: 0.5, 11: 0.5}, "diger": 0.0,
-                     "son": (-2.0, -1.25, -0.75, -0.5), "boyut": {16: {10: 0.25, 11: 0.25}}}}
-# Sıra payında dakika tabanı (2026-11-30, kullanıcının amacı: "ligin tepesindeki takımlar iyi oyuncularla geniş rotasyon
-# yapıyor, o oyuncuların değeri düşüyor; onu dengelemek"). Pay artıysa oyuncu payını en az bu kadar dakika oynamış gibi alır;
-# tablo aynı. BSL'nin ilk iki takımında ilk beş maç başı 23,6 dk oynuyor (9. ve aşağısında 27,8). Takım değiştiren
-# oyuncuların geri testinde (yeni takımın galibiyeti) BSL r 0,65 → 0,70, TBL 0,52 → 0,53; üst takımdan çekmenin avantajı
-# neredeyse aynı (en iyi oyuncu farkı 5,5 → 6,1 güç). Pay eksiyse (alt sıralar) dakika olduğu gibi: ceza büyümez.
-PAY_DAKIKA_TABANI = 28
+def takim_payi(lig, net, ozu):
+    """Takımın averajından oyuncunun gücüne eklenen pay (güvenle çarpılmadan önce). ozu: oyuncunun VP'den gelen gücü."""
+    e = TAKIM_PAYI[lig]
+    kisma = min(1.6, max(0.4, 1 - e["yildiz"] * (ozu - e["ort"]) / e["ss"])) if net > 0 else 1.0
+    return e["puan"] * max(AVERAJ_ALT, net) * kisma + e["sabit"]
 
 
-def takim_payi(lig, tk, son_sira):
-    """Takımın 40 dakikaya düşen güç payı: SIRA_PAYI'nda lig varsa sıradan (son_sira: o sezonun son sırası), yoksa averaj eğrisinden."""
-    if lig not in SIRA_PAYI:
-        return averaj_sayilan(lig, tk["net"])
-    e, s = SIRA_PAYI[lig], tk.get("sira")
-    if not s:
-        return 0.0
-    alt = son_sira - s  # 0: sonuncu
-    if 0 <= alt < len(e.get("son", ())):
-        return e["son"][alt]
-    ozel = e.get("boyut", {}).get(son_sira, {})  # ligdeki takım sayısına göre istisna
-    return ozel.get(s, e["tablo"].get(s, e["diger"]))
-
-
-def averaj_sayilan(lig, net):
-    e = AVERAJ_EGRI[lig]
-    if net >= 0:
-        return e["c"] + e["p"] * net + e["q"] * max(0.0, net - e["k"])
-    return e["c"] + e["s"] * max(-12.0, net)
 # Top kullanımı çakışması: güç sabitken ilk beşin toplam kullanımı (şut + 0,44 serbest atış + top kaybı) arttıkça galibiyet
 # düşüyor (birim başına ~0,5 güç; BSL ve TBL'de aynı yönde). Gerçek ilk beşlerin üst %10'unu aşan her birim cezalı
 # (2026-11-18: üst çeyrekten yükseltildi). Ceza en çok KULLANIM_SINIR: veride ~79'un üstünde neredeyse takım yok
@@ -831,16 +809,14 @@ def main():
         takimlar_hepsi = []
         for s, sezon_kayit, ort, Ls in kayitlar:
             olcek = genel / ort
-            son_sira = max((t_.get("sira") or 0) for t_ in sezon_kayit)
             for tk in sezon_kayit:
                 for o in tk["oyuncular"]:
                     guven = guven_mac(o, tk) / (guven_mac(o, tk) + GUVEN_MAC)
                     o["m"] = motor_vektor(o, Ls, La)
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
-                    tp = takim_payi(lig, tk, son_sira)
-                    pay_dk = max(o["dk"], PAY_DAKIKA_TABANI) if tp > 0 else o["dk"]
+                    ozu = o.pop("_ham") * olcek
                     kul_payi = min(KUL_TAVAN[lig], KUL_GUC_LIG[lig] * ((o["kul"] or 0) - min(KUL_REF, KUL_DK * o["dk"])))
-                    o["g"] = round(o.pop("_ham") * olcek + (BETA * tp * pay_dk / 40 + GAMMA * o["verim"] - kul_payi) * guven, 2)
+                    o["g"] = round(ozu + (BETA * takim_payi(lig, tk["net"], ozu) + GAMMA * o["verim"] - kul_payi) * guven, 2)
                 bes = tk["oyuncular"][:5]
                 R = sum(o["g"] for o in bes) + denge(bes, esik[lig])
                 if tk["gercek"] and not tk.get("devam"):  # galibiyet eğrisi yalnız biten sezonlardan
