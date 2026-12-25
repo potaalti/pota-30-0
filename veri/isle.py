@@ -14,6 +14,8 @@ KOK = Path(__file__).resolve().parent
 SITE = KOK.parent / "site" / "veri"
 YEDEK = 5.0          # az maç oynayanların çekildiği güç
 GUVEN_MAC = 6        # bu kadar maçta güvenin yarısı (2026-12-18 kullanıcı: az maç oynayan bir tık daha az cezalansın, 8 → 6; geri test aynı)
+TAM_SAYILAN_PAY = 0.5  # takımının maçlarının bu payını oynayan, güçte tam sezon oynamış sayılır (2026-12-25 kullanıcı: "yarısından az oynarsa
+                       # ceza verelim"); altında oynadığı maç / bu pay, yani ceza yarıda sıfırdan başlayıp yavaşça büyür, basamak yok
 EN_AZ_MAC = 6         # kadroda görünmek için en az maç
 # TBF bu sezonlarda yalnız sayı tutmuş (dakika, ribaund, asist yok): oyuna alınmaz
 EKSIK_SEZON = {("bsl", "2004-2005"), ("bsl", "2006-2007")}
@@ -288,7 +290,7 @@ def playoff_cikar(st, lig, s, tid):
 
 
 def guven_mac(o, tk):
-    """Güçteki güven için maç sayısı: en çok takımın normal sezon maçı kadar. Sezon ortalamaları play-off'u da içeriyor (TBF
+    """Güçteki güven için maç sayısı: maçların yarısını (TAM_SAYILAN_PAY) oynayan tam sezon sayılır, en çok takımın normal sezon maçı kadar. Sezon ortalamaları play-off'u da içeriyor (TBF
     takım istatistiği; geri testte yalnız normal sezondan iyi), ama play-off'a kalan oyuncu fazladan maçla daha az büzülüyor ve
     takım payını daha büyük çarpanla alıyordu: ilk beşte ortalama TBL +0,17, BSL +0,28 güç, en çok +1,8 (2026-12-18, kullanıcı:
     düzeltelim). Normal sezon maç sayısı puan tablosundan (gercek "g-m")."""
@@ -296,7 +298,7 @@ def guven_mac(o, tk):
         n = sum(int(x) for x in (tk.get("gercek") or "").split("-"))
     except ValueError:
         n = 0
-    return min(o["mac"], n) if n else o["mac"]
+    return min(o["mac"] / TAM_SAYILAN_PAY, n) if n else o["mac"]
 
 
 def oyuncu_ayrinti(pt, ayr):

@@ -118,7 +118,8 @@ veri `site/veri/*.js` içinde gömülü. Ham TBF önbelleği (`veri/ham/`, 44 MB
 
 ## Güç modeli (Klasik)
 
-- Oyuncu gücü = o sezonki VP ortalaması; az maç oynayanlar yedek seviyesine (5) çekilir: `(maç×VP + 8×5) / (maç + 8)`.
+- Oyuncu gücü = o sezonki VP ortalaması; az maç oynayanlar yedek seviyesine (5) çekilir: `(m×VP + 6×5) / (m + 6)`;
+  takımının maçlarının yarısını oynayan tam sezon sayılır (`m = min(takım maçı, 2 × oynadığı maç)`, 2026-12-25).
   Sezonlar arası VP ölçeği farkı, her sezonun ortalama ilk beş gücüne göre normalleştirilir.
 - **Takım payı, bugünkü hâli (2026-12-25):** `max(−8, seviye) × puan × yıldız kısması + sabit` (`TAKIM_PAYI`, `takim_payi`); seviye = averaj ile galibiyet oranı yarı yarıya, averaj biriminde; her sayısı
   BSL 0,35, TBL 0,30 güç, dakika çarpanı yok. Lig sırası tablosunun (`SIRA_PAYI`) yerine geçti; gerekçe ve ölçümler `veri/isle.py`'de.
