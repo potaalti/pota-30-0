@@ -73,20 +73,27 @@
   //   TBL Ribaund alan yok 24 · 23 (%17 → ~%14), Top yetmiyor 76 · 78,5 · 81,5 (%29 → ~%24), Top kaybı 11,75 · 12,25 (%26 → ~%20),
   //   Soğuk eller 57 · 55,75 · 54,75 (%8 → ~%14; gerçekte çok etkili, etkili eksi bandının altındaydı).
   //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
-  const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2];
+  // 2026-12-25 (kullanıcı: "tbl ve bslde 2 civarına gelsin akıllı oyuncu farkı"): DengeTesti "akilli" − "vp" BSL 1,19 → 2,01, TBL 1,41 → 1,99.
+  //   Akıllı oyuncunun tutturup düz oyuncunun tutturamadığı kurallar büyüdü, önce gerçek ilk beşlerde aynı güçte daha çok kazandıranlar:
+  //   Lig emektarı BSL 1,5/2/3 → 3/4,5/6, TBL 3/4,5/6 → 4/6/8; Yerli omurga BSL 2 → 4, TBL 1,5 → 3; Eski takım arkadaşları 2/3/4;
+  //   Sıcak eller 2/3/4 → 3/4/5; Dış şut bol 1/2,5/3 → 1,5/3/4. Yeni kural Rol oyuncusu (az top kullanıp iyi verim veren; gerçekte
+  //   aynı güçte BSL +4,8, TBL +2,2). Denenip elenenler: Tam takım (5+ artı) ve Görev dağılımı (gerçekte karşılığı yok), Çizgi sağlam'ı
+  //   büyütmek (gerçeğe uyum düşüyor), kullanım cezasını artırmak (güç farkları yeniden açılıyor).
+  const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2], P_SICAK = [3, 4, 5];
+  const ROL_KUL = 7, ROL_VP = 8, ROL = [[1, 2], [4, 6]]; // Rol oyuncusu: maç başı en çok 7 top kullanıp en az 8 VP üreten 1 / 2+ oyuncu (iki lig aynı; 3'ü birden hiç görülmüyor)
   const KURAL = {
     bsl: {
       // 2026-12-25 (kullanıcı, 276 sezonluk sayaç incelemesi): Soğuk eller TBL'deki gibi orta sınıf (2/3/4 → 1,5/2/3); kötü şut zaten oyuncu gücünde, çifte ceza azalsın
-      ts: [[60.25, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.25, 55.25], P_ORTA], ft: [[75, 78, 80.75], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
+      ts: [[60.25, 62, 63.5], P_SICAK], tsAlt: [[57.5, 56.25, 55.25], P_ORTA], ft: [[75, 78, 80.75], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
       dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
       hr: [[8.5, 9.75, 11], P_ZAYIF], pota: [[1.1, 1.5, 2.0], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[22, 20.5], P_ZAYIF],
       as: [[14.25, 16.5, 18.5], P_ZAYIF], asAlt: [[11, 10, 9], P_ZAYIF], st: [[5.4, 6.0, 6.6], P_GUCLU], tk: [[11.5, 12, 12.5], P_ORTA], // tk 2026-12-25 (kullanıcı): 1/1,5/2 → 1,5/2/3, gerçek etkisi ~−5 güç
       tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
-      omurga: 2, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], P_ORTA], kulup: P_ORTA, eski: P_ORTA,
+      omurga: 4, balkan: 1, yildiz: 2, kazanan: P_ORTA, emektar: [[7, 9, 11], [3, 4.5, 6]], kulup: P_ORTA, eski: [2, 3, 4], rol: ROL,
       ikiCift: 1, // 2026-12-25 (kullanıcı): Kulüp ruhu ve Eski takım arkadaşlarında iki ayrı çift 2. basamak sayılır (3 kişi çok nadirdi)
       dik: 1.0, po: [40, 0.59] },
     tbl: {
-      ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_ORTA], ft: [[76.5, 79, 81.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
+      ts: [[59.75, 61, 62.5], P_SICAK], tsAlt: [[57, 55.75, 54.75], P_ORTA], ft: [[76.5, 79, 81.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
       dis: 1.1, sutor: [[1.8, 1.6, 1.4], P_ZAYIF], boyali: 0.3,
       hr: [[8.5, 9.5, 10.5], P_ZAYIF], pota: [[1.4, 1.7, 2.1], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 22.5], P_ZAYIF],
       as: [[18.5, 20.5, 23], P_ZAYIF], asAlt: [[13, 11.5, 10.5], P_ORTA], st: [[5.5, 6.2, 6.8], P_ZAYIF], tk: [[11.75, 12.5], P_ZAYIF],
@@ -94,10 +101,10 @@
       // 2026-12-18 (kullanıcı): seçimle tutturulan kimya ×1,5 (Yerli omurga, Yerli yıldız, Lig emektarı, Eski takım arkadaşları).
       // Kuralları kollayan test oyuncusuyla: beceri farkı 1,44 → 1,63 galibiyet, bilgisiz oyuncu −0,04. Çarka bağlı olanlar
       // (Kazanan kültürü, Kulüp ruhu, Balkan) büyütülünce herkese düz puan veriyordu, dokunulmadı.
-      omurga: 1.5, omurgaDk: 25.5, balkan: 1.5, yildiz: 1.5, kazanan: P_ORTA, emektar: [[9, 10, 11], [3, 4.5, 6]], kulup: P_ZAYIF, eski: [1.5, 2.25, 3],
+      omurga: 3, omurgaDk: 25.5, balkan: 1.5, yildiz: 1.5, kazanan: P_ORTA, emektar: [[9, 10, 11], [4, 6, 8]], kulup: P_ZAYIF, eski: [2, 3, 4], rol: ROL,
       dik: 1.0, po: [40, 0.79, 20] },
   };
-  const DIS_PUAN = [1, 2.5, 3]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
+  const DIS_PUAN = [1.5, 3, 4]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör (gerçekte değer beşinci şutörde)
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
     "YUNANİSTAN", "BULGARİSTAN", "ARNAVUTLUK", "ROMANYA"];
   function kural() { return KURAL[S.veri.lig]; }
@@ -651,6 +658,9 @@
       const kk = os.map((o) => o.kul || 0), enK = kk.indexOf(Math.max.apply(null, kk)), pay = 100 * kk[enK] / kul;
       ek("Topu tek kişi tutuyor", basAsiri(pay, K.tekKisi[0]), K.tekKisi, -1, "en çok top kullananın beşteki payı %" + Math.round(pay), { kim: [enK] });
     }
+    // Rol oyuncusu (2026-12-25): topu az kullanıp verim veren oyuncu sayısı. Gerçek ilk beşlerde aynı güçte daha çok kazandırıyor.
+    const rol = os.map((o, i) => (o.kul > 0 && o.kul <= ROL_KUL + EPS && (o.vp || 0) >= ROL_VP - EPS ? i : -1)).filter((i) => i >= 0);
+    ek("Rol oyuncusu", basUst(rol.length, K.rol[0]), K.rol, 1, rol.length + " oyuncu maç başı en çok " + ROL_KUL + " top kullanıp en az " + ROL_VP + " VP üretiyor", { kim: rol });
     // takım
     ek("Faul sorunu", basUst(top("fl"), K.fl[0]), K.fl, -1, "beşin maç başı faulü " + virgul1(top("fl")));
     // Rotasyon (2026-11-30, kullanıcı): en az 2 oyuncu 20 dakikanın altındaysa; tek oyuncuda yok. Basamak ikinci en az oynayanın dakikasından.
@@ -2096,7 +2106,7 @@
     "Şutör yok": "sutor", "Boyalı alan kalabalık": "boyali", "İkinci şans": "ikinci", "Pota koruyucu var": "pota", "Pota boş": "potabos",
     "Ribaund alan yok": "ribaund", "Asist baremi": "asist", "Top paylaşımı zayıf": "paylasim", "Top çalma baremi": "calma", "Top kaybı baremi": "kayip",
     "Top yetmiyor": "topyok", "Topu tek kişi tutuyor": "tekkisi", "Faul sorunu": "faul", "Rotasyon oyuncuları": "rotasyon", "Yerli omurga": "omurga",
-    "Balkan": "balkan", "Yerli yıldız": "yildiz", "Kazanan kültürü": "kazanan", "Lig emektarı": "emektar", "Kulüp ruhu": "kulup", "Eski takım arkadaşları": "eski" };
+    "Balkan": "balkan", "Yerli yıldız": "yildiz", "Kazanan kültürü": "kazanan", "Lig emektarı": "emektar", "Kulüp ruhu": "kulup", "Eski takım arkadaşları": "eski", "Rol oyuncusu": "rol" };
   // milat sayımı (2026-11-30, kullanıcı: "milat şu an olsun, bu saatten önceki oyunları sayma"): bu sürümden itibaren oynanan
   // sezonlar ayrıca m/<milat>/<gün>/… altına da yazılır. Sayaç "sonra"yı buradan, "önce"yi günlük sayılardan bunu çıkararak hesaplar.
   // Yeni bir milat istenince yalnız MILAT_ID değişir (sayac.html'deki MILAT.id ile aynı).
@@ -2232,7 +2242,8 @@
     } finally { S = eski; }
     return { aiSeri: 100 * aiSeri / n, insanG: gI / n, aiG: gA / n };
   };
-  if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum, secici) { // secici "vp": oyuncuyu güç yerine VP'ye bakarak seçer (gizli gücü bilmeyen oyuncu)
+  if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum, secici) { // secici "vp": oyuncuyu güç yerine VP'ye bakarak seçer (gizli gücü bilmeyen oyuncu); "akilli": her
+    // seçimde beşin gücüne ve bütün kurallara bakar (boş yerler ortalama oyuncu). Aynı tohumda üçü de aynı çarkı görür: akıllı − vp = beceri farkı
     const eski = { veri: S.veri, sistem: S.sistem, taraflar: S.taraflar, tohum: S.tohum, sim: S.sim, kaynak: S.kaynak };
     S.veri = window.VERI[lig]; S.sistem = lig === "tbl" ? "ao" : "bes"; S.sim = "klasik"; S.kaynak = "serbest";
     const rng = mulberry(tohum || 1), T = S.veri.takimlar, N = S.veri.mac, minTr = MIN_TR_LIG[lig];
@@ -2243,6 +2254,8 @@
         for (let tur = 0; tur < 5; tur++) {
           const t = T[Math.floor(rng() * T.length)], gerek = Math.max(0, minTr - tr) >= 5 - tur; let en = null;
           t.oyuncular.forEach((o) => { if (gerek && !o.tr) return; bos.forEach((b) => { const v = (secici === "vp" ? o.vp || 0 : o.g) * uyumCarpan(o, yer[b]); if (!en || v > en.v) en = { o: o, b: b, v: v }; }); });
+          if (secici === "akilli") { en = null;
+            t.oyuncular.forEach((o) => { if ((gerek && !o.tr) || taraf.bes.some((p) => p && p.o.k === o.k)) return; bos.forEach((b) => { const x = taraf.bes.slice(); x[b] = { o: o, t: t }; const v = besDegeri(x, taraf.dizilis); if (!en || v > en.v) en = { o: o, b: b, v: v }; }); }); }
           if (!en) en = { o: t.oyuncular[0], b: bos[0] };
           taraf.bes[en.b] = { o: en.o, t: { id: t.id, kulup: t.kulup, ad: t.ad, sezon: t.sezon, logo: t.logo } };
           bos.splice(bos.indexOf(en.b), 1); tr += en.o.tr ? 1 : 0;

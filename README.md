@@ -297,6 +297,12 @@ python veri/isle.py    # site/veri/bsl.js ve tbl.js
 `veri/ham/` 2026-11-17'de çekilmiş ham TBF yanıtlarını tutar (44 MB, 3.746 dosya). Ağa çıkmadan yeniden üretmek için
 `CEVRIMDISI=1 python veri/isle.py`.
 
+## Akıllı oyuncu farkı (2026-12-25, kullanıcı: iki ligde 2 civarı)
+
+`?denge-testi` ile `DengeTesti(lig, n, tohum, "akilli") − DengeTesti(…, "vp")`: bütün kurallara ve güce bakan oyuncu, yalnız VP'ye
+bakandan kaç galibiyet fazla alıyor. BSL 1,19 → 2,01, TBL 1,41 → 1,99 (10.400'er sezon). Yollar: Lig emektarı, Yerli omurga, Eski takım
+arkadaşları, Sıcak eller, Dış şut bol puanları büyüdü; yeni kural Rol oyuncusu (maç başı ≤7 top, ≥8 VP; 1 oyuncu +4, 2 oyuncu +6).
+
 ## Barem değerleri (2026-11-20, kullanıcıyla)
 
 546 gerçek ilk beşte güç sabitken her kuralın etkisi ölçüldü (`veri/` dışında, betik oturum notlarında). Kullanıcının kararıyla:
