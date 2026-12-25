@@ -74,21 +74,21 @@
   //   Soğuk eller 57 · 55,75 · 54,75 (%8 → ~%14; gerçekte çok etkili, etkili eksi bandının altındaydı).
   //   Boyalı alan kalabalık: en az 2 uzun, her biri <0,5 (BSL) / <0,3 (TBL) üçlük; basamak uzun sayısından (2 / 3 / 4+). Tahmin BSL ~%8, TBL ~%18.
   // 2026-12-25 (kullanıcı: "insanlar beşine bakınca blok, top çalma, ribaund, üçlük, onlara bakıp seçim yapsınlar"; kimyayla uğraşılmasın):
-  //   beş dal: beşin toplam ribaundu, asisti, top çalması, bloğu, üçlüğü; üç basamak (P_DAL, pota altındakiler P_DAL_POTA).
-  //   İlk ayar (BSL 1/5/11, TBL 1/7/14) yenilgisiz sezonu %0,7-3'e çıkardı (kullanıcı: "bana da fazla geldi"). Farkı 30-0'ı şişirmeden açan kollar:
-  //   Dış şut bol büyüdü (disPuan), Boyalı alan kalabalık iki katına çıktı (P_BOYALI; TBL eşiği 0,3 → 0,5), dalların tepesi indi. İkisini de düz oyuncu gözden kaçırıyor.
-  //   Denenip bırakılan: dal toplamına üst sınır ya da azalan puan (farkı da siliyor), eksikleri büyütmek (gerçek beşlerde de tuttuğu için oyun kolaylaşıyor).
+  //   beş dal: beşin toplam ribaundu, asisti, top çalması, bloğu, üçlüğü; üç basamak (P_DAL). Yumuşak tutuldu, iki ligde aynı puanlar: kullanıcı
+  //   büyük puanları önce fazla (30-0 %2-3), sonra "çok keskin" buldu; "illa 2 olmak zorunda değil, 1,5'a yakın olsa olur".
+  //   Farkı 30-0'ı şişirmeden açanlar Dış şut bol (DIS_PUAN) ile Boyalı alan kalabalık (P_BOYALI; TBL eşiği 0,3 → 0,5): düz oyuncu ikisini de gözden kaçırıyor.
+  //   Denenip bırakılan: üst basamağa 8-14 puan, dal toplamına üst sınır ya da azalan puan (farkı da siliyor), eksikleri büyütmek (oyun kolaylaşıyor).
   //   Şansa / çarka bağlı kimya küçüldü (P_SANS: Kazanan kültürü, Kulüp ruhu, Eski takım arkadaşları, Lig emektarı); İkinci şansın eşiği yükseldi.
   //   Oyuncu gücünde bu istatistiklere ek değer verilmedi: gerçek takımlarda VP'nin verdiğinden değerli olduklarına kanıt yok.
   //   Denenip geri alınan: kimya puanlarını büyütmek, Rol oyuncusu, Köşe şutörü (kullanıcı beğenmedi). Ölçü: DengeTesti "bakan" / "saha" − "vp".
-  const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2], P_SANS = [0.5, 1, 1.5], P_DAL = [1, 4, 8], P_DAL_POTA = [1, 5, 10], P_BOYALI = [4, 6, 8];
+  const P_GUCLU = [2, 3, 4], P_ORTA = [1.5, 2, 3], P_ZAYIF = [1, 1.5, 2], P_SANS = [0.5, 1, 1.5], P_DAL = [1, 3, 5], P_BOYALI = [3, 4, 5];
   const KURAL = {
     bsl: {
       // 2026-12-25 (kullanıcı, 276 sezonluk sayaç incelemesi): Soğuk eller TBL'deki gibi orta sınıf (2/3/4 → 1,5/2/3); kötü şut zaten oyuncu gücünde, çifte ceza azalsın
       ts: [[60.25, 62, 63.5], P_GUCLU], tsAlt: [[57.5, 56.25, 55.25], P_ORTA], ft: [[75, 78, 80.75], P_ZAYIF], ftAlt: [[68, 66, 63.5], P_ZAYIF],
-      dis: 1.0, disPuan: [2, 5, 6], sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
+      dis: 1.0, sutor: [[1.7, 1.5, 1.3], P_ZAYIF], boyali: 0.5,
       hr: [[10.5, 12, 13.5], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[22, 20.5], P_ZAYIF],
-      as: [[14, 17, 19.5], P_DAL], st: [[5.7, 6.7, 7.6], P_DAL], rbArti: [[31.5, 36, 40], P_DAL_POTA], bl: [[2.6, 3.6, 4.5], P_DAL_POTA], uc: [[6.2, 7.8, 9.2], [1, 3, 6]],
+      as: [[14, 17, 19.5], P_DAL], st: [[5.7, 6.7, 7.6], P_DAL], rbArti: [[31.5, 36, 40], P_DAL], bl: [[2.6, 3.6, 4.5], P_DAL], uc: [[6.2, 7.8, 9.2], P_DAL],
       asAlt: [[11, 10, 9], P_ZAYIF], tk: [[11.5, 12, 12.5], P_ORTA], // tk 2026-12-25 (kullanıcı): 1/1,5/2 → 1,5/2/3, gerçek etkisi ~−5 güç
       tekKisi: [[29.5, 31.5, 33.5], P_ORTA], fl: [[13.5, 14], P_ZAYIF], dk: [[20.5, 17.5, 14.5], P_ZAYIF],
       omurga: 2, balkan: 1, yildiz: 2, kazanan: P_SANS, emektar: [[7, 9, 11], P_SANS], kulup: P_SANS, eski: P_SANS,
@@ -96,9 +96,9 @@
       dik: 1.0, po: [40, 0.59] },
     tbl: {
       ts: [[59.75, 61, 62.5], P_GUCLU], tsAlt: [[57, 55.75, 54.75], P_ORTA], ft: [[76.5, 79, 81.5], P_ZAYIF], ftAlt: [[67, 64.75, 62.25], P_ZAYIF],
-      dis: 1.1, disPuan: [3, 7, 9], sutor: [[1.8, 1.6, 1.4], P_ZAYIF], boyali: 0.5,
+      dis: 1.1, sutor: [[1.8, 1.6, 1.4], P_ZAYIF], boyali: 0.5,
       hr: [[10.5, 12, 13.5], P_ZAYIF], potaBos: [[0.5, 0.4], P_ZAYIF], rb: [[24, 22.5], P_ZAYIF],
-      as: [[16.5, 19.5, 22.5], P_DAL], st: [[5.5, 6.4, 7.2], P_DAL], rbArti: [[32.5, 36, 40], P_DAL_POTA], bl: [[2.6, 3.6, 4.5], P_DAL_POTA], uc: [[7.2, 8.7, 10], P_DAL],
+      as: [[16.5, 19.5, 22.5], P_DAL], st: [[5.5, 6.4, 7.2], P_DAL], rbArti: [[32.5, 36, 40], P_DAL], bl: [[2.6, 3.6, 4.5], P_DAL], uc: [[7.2, 8.7, 10], P_DAL],
       asAlt: [[13, 11.5, 10.5], P_ORTA], tk: [[11.75, 12.5], P_ZAYIF],
       tekKisi: [[33, 34.5, 36], P_ZAYIF], fl: [[13.5, 14], P_ZAYIF],
       // 2026-12-18'de seçimle tutturulan kimya ×1,5 yapılmıştı; 2026-12-25 kullanıcı beğenmedi ("tblde de kimya odaklı yapmıştık, onu da
@@ -106,7 +106,7 @@
       omurga: 1, omurgaDk: 25.5, balkan: 1.5, yildiz: 1, kazanan: P_SANS, emektar: [[9, 10, 11], P_SANS], kulup: P_SANS, eski: P_SANS,
       dik: 1.0, po: [40, 0.79, 20] },
   };
-  // disPuan, Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör
+  const DIS_PUAN = [2, 4, 5]; // Dış şut bol: 4 şutör · beşinci de üçlük atıyor (≥0,5) · beşi de şutör
   const BALKAN = ["SIRBİSTAN", "HIRVATİSTAN", "SLOVENYA", "BOSNA HERSEK", "KUZEY MAKEDONYA", "MAKEDONYA", "KARADAĞ", "YUGOSLAVYA", "SIRBİSTAN KARADAĞ",
     "YUNANİSTAN", "BULGARİSTAN", "ARNAVUTLUK", "ROMANYA"];
   function kural() { return KURAL[S.veri.lig]; }
@@ -640,12 +640,12 @@
     // üçlük
     const u3 = os.map((o) => o.u3 || 0), sirali = u3.slice().sort((a, b) => b - a), sutor = u3.map((x, i) => (x >= K.dis - EPS ? i : -1)).filter((i) => i >= 0);
     const dis = sirali.length === 5 && sirali[3] >= K.dis - EPS ? 1 + (sirali[4] >= 0.5 - EPS ? 1 : 0) + (sirali[4] >= K.dis - EPS ? 1 : 0) : 0;
-    if (dis) c.push({ ad: "Dış şut bol", d: K.disPuan[dis - 1], b: dis, bn: 3, kim: sutor,
+    if (dis) c.push({ ad: "Dış şut bol", d: DIS_PUAN[dis - 1], b: dis, bn: 3, kim: sutor,
       aciklama: dis === 3 ? "beşi de maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" : sutor.length + " oyuncu maç başı ≥" + virgul1(K.dis) + " üçlük atıyor" + (dis === 2 ? ", beşinci de atıyor" : "") });
     else ek("Şutör yok", basAlt(sirali[0] || 0, K.sutor[0]), K.sutor, -1, "en iyi üçlükçü maç başı " + virgul1(sirali[0] || 0) + " üçlük"); // Dış şut bol tutarsa düşer (2026-11-30: ikisi bir arada çelişiyordu)
     const uzun = os.map((o, i) => (o.uz ? i : -1)).filter((i) => i >= 0);
     // Boyalı alan kalabalık (2026-12-10, kullanıcı): en az 2 uzun (mevki 4-5), her biri maç başı K.boyali'den az üçlük (0,5);
-    // basamak üçlük atmayan uzun sayısından: 2 uzun −4, 3 uzun −6, 4+ uzun −8 (2026-12-25'e kadar −2/−3/−4; gerçekte her üçlüksüz uzun takıma zarar veriyor)
+    // basamak üçlük atmayan uzun sayısından: 2 uzun −3, 3 uzun −4, 4+ uzun −5 (2026-12-25'e kadar −2/−3/−4; gerçekte her üçlüksüz uzun takıma zarar veriyor)
     const uzYok = uzun.filter((i) => u3[i] < K.boyali - EPS);
     if (uzYok.length >= 2) { const b = Math.min(uzYok.length - 1, 3);
       c.push({ ad: "Boyalı alan kalabalık", d: -P_BOYALI[b - 1], b: b, bn: 3, kim: uzYok, aciklama: uzYok.length + " uzun (mevki 4-5) maç başı " + virgul1(K.boyali) + "'ten az üçlük atıyor" }); }

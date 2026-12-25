@@ -300,19 +300,19 @@ python veri/isle.py    # site/veri/bsl.js ve tbl.js
 ## Akıllı oyuncu farkı ve beş dal (2026-12-25)
 
 Kullanıcı: "insanlar beşine bakınca blok, top çalma, ribaund, üçlük, onlara bakıp seçim yapsınlar". Beşin toplam ribaundu, bloğu, top
-çalması, asisti ve üçlüğü üç basamaklı barem (`DALLAR`): ribaund ve blok 1 / 5 / 10, top çalma ve asist 1 / 4 / 8, üçlük BSL 1 / 3 / 6,
-TBL 1 / 4 / 8. Dış şut bol BSL 2 / 5 / 6, TBL 3 / 7 / 9 (`disPuan`); Boyalı alan kalabalık −4 / −6 / −8 (`P_BOYALI`, iki ligde de 0,5
-üçlüğün altı). Seçim panosunda ve telefonda panelin tepesinde toplamlar yazar. Şansa / çarka bağlı kimya 0,5 / 1 / 1,5 (`P_SANS`).
-"Pota koruyucu var" yerine Blok baremi geldi. İlk ayar (BSL 1/5/11, TBL 1/7/14) yenilgisiz sezonu %2-3'e çıkardığı için indirildi.
+çalması, asisti ve üçlüğü üç basamaklı barem (`DALLAR`), iki ligde de +1 / +3 / +5 (`P_DAL`). Dış şut bol +2 / +4 / +5 (`DIS_PUAN`),
+Boyalı alan kalabalık −3 / −4 / −5 (`P_BOYALI`, 0,5 üçlüğün altı). Seçim panosunda ve telefonda panelin tepesinde toplamlar yazar. Şansa /
+çarka bağlı kimya 0,5 / 1 / 1,5 (`P_SANS`). "Pota koruyucu var" yerine Blok baremi geldi. Üst basamağa 8-14 puan veren ayarlar denendi,
+kullanıcı "çok keskin" buldu; fark hedefi 1,5 civarı.
 
 `?denge-testi`: `DengeTesti(lig, n, tohum, "bakan")` VP'ye ve sahadaki kurallara bakan, `"saha"` gizli gücü de bilen oyuncu (ikisi de kimyayı
 bilmez, ileriyi düşünür), `"vp"` düz oyuncu. 4.000'er beş; yenilgisiz sezon ihtimali maç maç hesaplandı (parantezde yayındaki 20261218g):
 
 | | BSL ortalama | BSL 30-0 | TBL ortalama | TBL 32-0 |
 |---|---|---|---|---|
-| vp | 20,24 (20,22) | %0,40 (0,37) | 21,82 (21,71) | %0,39 (0,22) |
-| bakan | 22,11 (20,79) | %0,89 (0,44) | 23,42 (21,92) | %0,65 (0,22) |
-| saha | 22,42 (21,43) | %1,04 (0,58) | 23,78 (23,09) | %0,80 (0,36) |
+| vp | 20,21 (20,22) | %0,24 (0,37) | 21,90 (21,71) | %0,22 (0,22) |
+| bakan | 21,52 (20,79) | %0,45 (0,44) | 22,65 (21,92) | %0,26 (0,22) |
+| saha | 21,88 (21,43) | %0,52 (0,58) | 23,30 (23,09) | %0,39 (0,36) |
 
 Seri etkisi (üst üste galibiyette +3 puana kadar) yenilgisiz sezonu tek başına ~2,5 katına çıkarıyor, ortalamayı değiştirmiyor.
 
