@@ -39,6 +39,10 @@ KUL_GUC_LIG = {"bsl": 0.47, "tbl": 0.71}
 if os.environ.get("KUL_GUC"):
     KUL_GUC_LIG = {k: float(os.environ["KUL_GUC"]) for k in KUL_GUC_LIG}
 KUL_REF, KUL_DK = 11.85, 0.44
+# Kullanım cezasının tavanı (2026-12-25, kullanıcı: "Salyers ile Jones arasında 2 misli güç farkı olamaz"): güvenle çarpılmadan önce en çok
+# bu kadar güç düşülür. Salyers (Renault 2003-04, VP 19,3) 5,4 ceza yiyip ortalama ilk beş oyuncusunun altında kalıyordu. Uçtaki sertliğin
+# gerçeğe uyuma katkısı yok denecek kadar az: önceki sezon gücü → galibiyet BSL r 0,708 → 0,707, TBL 0,514 → 0,513.
+KUL_TAVAN = {"bsl": 3.0, "tbl": 6.0}
 # Averaj eğrisi (2026-11-20, kullanıcı: "liderler ödüllendirilsin, geri kalan çok öldürülmesin"): doğrusal BETA × averaj
 # yerine ligine göre eğri: sayılan = c + p×averaj + q×max(0, averaj−k) (averaj ≥ 0), c + s×max(−12, averaj) (averaj < 0).
 # Hedef: 10 VP'li oyuncunun gücü takımının sırasına göre BSL lider 14,1 · 2.-4. 12,2 · 5.-8. 10 · orta 9 · son iki 8;
@@ -835,7 +839,7 @@ def main():
                     o["nt"] = round(max(-8.0, tk["net"]) * o["dk"] / 40 * guven, 2)  # takım averajından dakika payı (sayı/maç)
                     tp = takim_payi(lig, tk, son_sira)
                     pay_dk = max(o["dk"], PAY_DAKIKA_TABANI) if tp > 0 else o["dk"]
-                    kul_payi = KUL_GUC_LIG[lig] * ((o["kul"] or 0) - min(KUL_REF, KUL_DK * o["dk"]))
+                    kul_payi = min(KUL_TAVAN[lig], KUL_GUC_LIG[lig] * ((o["kul"] or 0) - min(KUL_REF, KUL_DK * o["dk"])))
                     o["g"] = round(o.pop("_ham") * olcek + (BETA * tp * pay_dk / 40 + GAMMA * o["verim"] - kul_payi) * guven, 2)
                 bes = tk["oyuncular"][:5]
                 R = sum(o["g"] for o in bes) + denge(bes, esik[lig])
