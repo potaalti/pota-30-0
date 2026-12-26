@@ -561,6 +561,21 @@ def vatandaslik_uygula(cikti):
     print("Vatandaşlık:", len(liste), "oyuncu,", degisen, "oyuncu-sezon yabancıya döndü", flush=True)
 
 
+def logo_yerel(cikti):
+    """TBF logolarının sitedeki küçük kopyası (2026-12-26): veri/logo_yerel.json {"<TBF adresi>": "<dosya>"} → site/logo/t/<dosya>.webp.
+    Listede olmayan (yeni) logo TBF adresiyle kalır; oyun onu TBF'den, açılmazsa logo/<kulüp>.webp'den gösterir."""
+    yol = KOK / "logo_yerel.json"
+    esle = json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else {}
+    kalan = set()
+    for t in (t for l in cikti.values() for t in l):
+        f = esle.get(t["logo"])
+        if f and (SITE.parent / "logo" / "t" / (f + ".webp")).exists():
+            t["logo"] = "logo/t/" + f + ".webp"
+        elif t["logo"]:
+            kalan.add(t["logo"])
+    print("Logo: sitede kopyası olmayan", len(kalan), "adres", *sorted(kalan)[:10], flush=True)
+
+
 def logo_duzelt(cikti):
     """TBF bazı eski sezonlarda kulübün başka dönemine ya da başka kulübe ait logoyu veriyor (ör. Banvit sezonlarında
     "bandirma-bk-logo", Bandırma Kırmızı'da "Sigortam.net"). Kural: logo dosyasının adındaki bir kelime başka bir takımın
@@ -853,6 +868,7 @@ def main():
                 o["uz"] = 1 if max(o["p"]) >= 4 else 0
     hr_doldur(cikti)
     logo_duzelt(cikti)
+    logo_yerel(cikti)
     geri_test(cikti, esik)
 
     # galibiyet eğrisi: p = 1 / (1 + exp(-(R - orta) / olcek)). Güç ölçümündeki gürültü eğimi düzleştirmesin diye

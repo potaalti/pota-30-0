@@ -346,6 +346,11 @@ dalların rengi bir gün denendi, kullanıcı kaldırttı ("bakıp bakıp 5 yapa
 
 ## Logolar
 
+2026-12-26: bütün dönem logoları (424 adres, 282 ayrı resim) TBF'den bir kez indirildi, 112 px webp olarak `site/logo/t/` içinde; veri
+doğrudan bunları gösterir, TBF engeli oyunu etkilemez. Eşleme `veri/logo_yerel.json` (TBF adresi → dosya), `veri/isle.py` uygular. Yeni gelen
+logo listede yoksa TBF adresiyle kalır (isle.py "sitede kopyası olmayan" diye yazar) ve aşağıdaki yedek düzen çalışır. Asıl boyutlar ve
+okunur adlı kopyalar kullanıcının bilgisayarında: `Documents/tbl-fantezi/logolar`.
+
 Dönemin logosu TBF'den gelir. Açılmazsa `site/logo/<kulüp numarası>.webp` (2026-27'nin 32 takımı, pota-alti-app'teki kopyalardan; BSL
 takım-sezonlarının ~%68'i, TBL'nin ~%44'i), o da yoksa baş harfler. TBF'den üç logo üst üste gelmezse o sayfada bir daha sorulmaz.
 
