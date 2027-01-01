@@ -339,6 +339,20 @@ oyuncularınkine denk (11-18 Aralık sayacı: 540 lig sezonu, 23,4 galibiyet, %2
 | bakan | 22,4 (21,6) | %35 (34) | %1,7 (0,4) | 23,1 (22,4) | %19 (18) | %0,9 (0,3) |
 | usta | 23,0 (22,1) | %42 (39) | %2,2 (0,6) | 24,3 (23,6) | %25 (23) | %1,9 (0,6) |
 
+## Oda, çark ve güncelleme (2027-01-01, kullanıcı)
+
+- **Kendi kadron:** odada "Kadrom" paneli ve sahada elle açılan beş, başkaları çevirip seçerken açık kalır; sıra sana gelince seçime döner,
+  sıran geçince kadron geri gelir (`besGoster`, `panelKadrom`).
+- **Hazır:** sezon da yeni oyun da herkes hazır deyince başlar (önce çoğunluktu). Biri gidip oda kilitlenmesin diye çoğunluk hazırken 2 dakika
+  geçince hazır olanlar "Beklemeden oyna"yı görür (`bekleme` hamlesi). Eski odalarda (`ayar.herkes` yok) çoğunluk kuralı sürer.
+- **Çeşitli çark:** rastgele seçilen takım-sezonun gücüne yakın olanlar arasından, cihazdaki son 60 çevirmede az çıkan kulüp öne alınır (`carkSec`).
+  75 çevirmede farklı kulüp BSL 31 → 42, TBL 42 → 56. DengeTesti (4000 sezon): galibiyet BSL −0,15/−0,26, TBL −0,04/−0,08; şampiyonluk 0-2 puan az.
+  Ölçmek için `window.cesitliCark = true`, sonra `DengeTesti(...)`.
+- **Yeni sürüm bildirimi:** açık sayfa 3 dakikada bir ve öne gelince yeni sürüme bakar; odada ya da boş ekranda kendisi yenilenir, oyunun
+  ortasında tam ekran bildirim çıkar (`surumYokla`, `surumUygula`).
+- **Son sezon TBF'siz güncellenir:** `python veri/fiba_guncelle.py` (Pota Altı App'in maç kutuları; `--sina` TBF toplamlarıyla karşılaştırır), sonra
+  `CEVRIMDISI=1 python veri/isle.py`. `veri/cek.py` artık ortak TBF frenini kullanır, engelde o anda durur.
+
 ## Seçim panosu (2026-12-25)
 
 Seçerken yalnız beşin beş toplamı (renksiz) ve eksiler (ihtiyaçlar, Dikkat) görünür. Artı kuralların göstergesi yok: Dengeli beş sayacı ve

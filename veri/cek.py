@@ -2,7 +2,7 @@
 çekilmiş istekler atlanır. Devam eden sezonun (GUNCEL) puan tablosu, takım listesi ve takım istatistikleri her çalıştırmada
 yeniden çekilir (haftalık güncelleme); yalnız onu yenilemek için: GUNCEL_YALNIZ=1 python veri/cek.py
 Kullanım: python veri/cek.py [ham_klasor]"""
-import json, os, sys, time, hashlib, urllib.request, urllib.error
+import json, os, sys, time, hashlib, urllib.error
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent
@@ -10,9 +10,15 @@ HAM = Path(sys.argv[1]) if len(sys.argv) > 1 else KOK / "ham"
 HAM.mkdir(parents=True, exist_ok=True)
 API = "https://www.tbf.org.tr/api"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
-BEKLE = 0.3
 # BSL 2000-01 2026-12-04'te eklendi (TBF'de tam istatistik var; önce 2001-02'den başlıyordu)
 SEZONLAR = {"bsl": [f"{y}-{y+1}" for y in range(2000, 2027)], "tbl": [f"{y}-{y+1}" for y in range(2015, 2027)]}
+# TBF freni (2027-01-01): bu bilgisayardaki bütün betiklerin ortak freni (pota-alti-app/veri/tbf_fren.py, kayıt ~/.pota-tbf).
+# 403'te 2 saat hiç gidilmez ve iş o anda durur; fren bulunamazsa çekilmez ki yeniden engel yenmesin.
+sys.path.insert(1, str(KOK.parent.parent / "pota-alti-app" / "veri"))
+try:
+    import tbf_fren
+except ImportError:
+    tbf_fren = None
 GUNCEL = "2026-2027"  # devam eden sezon (2026-11-20 kullanıcı: oyuna katıldı, haftalık güncellenir)
 
 
@@ -25,12 +31,13 @@ def getir(yol, taze=False):
         return {"yol": yol, "yanit": None}
     for deneme in range(4):
         try:
-            req = urllib.request.Request(API + yol, headers={"User-Agent": UA, "Accept": "application/json", "Referer": "https://www.tbf.org.tr/"})
-            with urllib.request.urlopen(req, timeout=30) as y:
-                veri = json.load(y)
-            time.sleep(BEKLE)
+            if tbf_fren is None:
+                sys.exit("tbf_fren.py bulunamadı (pota-alti-app/veri): TBF'ye frensiz gidilmez")
+            veri = tbf_fren.getir(API + yol, {"User-Agent": UA, "Accept": "application/json", "Referer": "https://www.tbf.org.tr/"})
             dosya.write_text(json.dumps({"yol": yol, "yanit": veri}, ensure_ascii=False), encoding="utf-8")
             return {"yol": yol, "yanit": veri}
+        except (tbf_fren.TbfKapali if tbf_fren else ()) as e:
+            sys.exit(f"TBF kapalı: {e}")  # eldeki veriye dokunulmaz
         except urllib.error.HTTPError as e:
             if e.code in (400, 404):
                 dosya.write_text(json.dumps({"yol": yol, "yanit": None, "hata": e.code}), encoding="utf-8")

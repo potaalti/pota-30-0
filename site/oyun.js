@@ -276,6 +276,7 @@
       S.bitti = true; ciz(); sezonuOyna(true); return;
     }
     ciz();
+    setTimeout(surumUygula, 400); // ertelenmiş yeni sürüm varsa yeni oyunda yenilenir
   }
 
   function adlar() { return S.taraflar.map((t) => t.ad); }
@@ -330,6 +331,14 @@
 
   // sahada gösterilen beşi değiştir (AI'nın seçimini gösterirken beklemeyi keser)
   function gorunenYap(i) { S.gorunen = i; }
+  // 2027-01-01 (kullanıcı: "kendi kadronu görüyorsun ama biri spin atınca kadron gidiyor"): odada elle açılan beş (S.izle) başkaları çevirip
+  // seçerken sahada kalır; sıra sana gelince ya da sırası gelenin beşine dokununca saha yine sırayı izler
+  function besGoster(i) {
+    tutmayiBitir(); gorunenYap(i);
+    S.izle = S.cevrim && i !== siradaki() ? i : null;
+    if (S.cevrim && siradaki() !== S.cevrim.ben) S.benIzle = i === S.cevrim.ben; // kendi beşini açtıysan sıran geçince yine o gelir
+    ustCiz(); sahaCiz(); panelDurum();
+  }
   function tutmayiBitir() { if (S.tut) { S.tut = false; clearTimeout(S.tutZ); } }
 
   // ---- dönem (2026-11-20, kullanıcı): BSL 2000'ler / 2010'lar / 2020'ler, TBL 2010'lar / 2020'ler; birden çoğu seçilebilir.
@@ -364,10 +373,39 @@
   }
 
   // ---- çark ----
-  function cek(filtre) {
+  // Çeşitli çark (2027-01-01, kullanıcı: "1 saat oynadık, 10 takımın dışına çıkmadık"): her takım-sezon eşit çekilince BSL'de 25'er sezonu olan
+  // beş kulüp öne çıkıyordu (ilk 10 kulüp çevirmelerin %55'i). Önce eskisi gibi rastgele bir takım-sezon seçilir, sonra gücü ona yakın olanlar
+  // (sıralamada ±%15) arasından bu cihazda son 60 çevirmede az çıkan kulüp öne alınır. Takım gücü dağılımı, dolayısıyla zorluk değişmez
+  // (ölçüm: BSL 63,9 → 63,7, TBL 63,9 → 63,8); 75 çevirmede farklı kulüp BSL 31 → 42, TBL 42 → 56. Bu oyunda çıkanlar sayılmaz ki
+  // aynı kulüpten iki oyuncu (Kulüp ruhu) seyrekleşmesin.
+  const CARK = { boy: 60, bant: 0.15, kulup: 0.3, ayni: 0.15 };
+  const gucSirasi = {};
+  function gucSira() { // lig başına {takım-sezon: güç sırası}
+    const l = S.veri.lig;
+    if (!gucSirasi[l]) {
+      const g = (t) => t.oyuncular.map((o) => o.g).sort((a, b) => b - a).slice(0, 5).reduce((a, x) => a + x, 0), m = gucSirasi[l] = {};
+      S.veri.takimlar.map((t) => [t.id, g(t)]).sort((a, b) => a[1] - b[1]).forEach((x, i) => { m[x[0]] = i; });
+    }
+    return gucSirasi[l];
+  }
+  function gecmisEkle(t) { const a = "cark:" + S.veri.lig; yaz(a, oku(a, []).concat(t.id).slice(-CARK.boy)); }
+  function carkSec(aday, rng) {
+    const ilk = aday[Math.floor(rng() * aday.length)], gecmis = oku("cark:" + S.veri.lig, []).filter((id) => !S.cekilen[id]);
+    if (!gecmis.length || ayar.mod === "gunluk") return ilk; // günlükte herkese aynı çark
+    const sira = gucSira(), en = CARK.bant * S.veri.takimlar.length, kulup = {}, cikan = {};
+    S.veri.takimlar.forEach((t) => { cikan[t.id] = t.kulup; });
+    gecmis.forEach((id) => { const k = cikan[id]; if (k !== undefined) kulup[k] = (kulup[k] || 0) + 1; });
+    const yakin = aday.filter((t) => Math.abs(sira[t.id] - sira[ilk.id]) <= en);
+    const ag = yakin.map((t) => Math.pow(CARK.kulup, kulup[t.kulup] || 0) * (gecmis.indexOf(t.id) >= 0 ? CARK.ayni : 1));
+    let r = rng() * ag.reduce((a, x) => a + x, 0);
+    for (let i = 0; i < yakin.length; i++) { r -= ag[i]; if (r <= 0) return yakin[i]; }
+    return ilk;
+  }
+  function cek(filtre, cesitli) {
     const t = havuz().filter((x) => !S.cekilen[x.id] && (!filtre || filtre(x)));
     if (!t.length) return null;
-    const x = t[Math.floor(S.rng() * t.length)];
+    const x = cesitli ? carkSec(t, S.rng) : t[Math.floor(S.rng() * t.length)];
+    if (cesitli) gecmisEkle(x);
     S.cekilen[x.id] = 1;
     return x;
   }
@@ -410,9 +448,9 @@
     let hedef;
     const oyun = S; // çark dönerken lig ya da mod değişirse (yeni oyun) eski çarkın takımı yeni oyuna düşmesin (2026-11-29)
     const k = S.takim && S.takim.kulup, sz = S.takim && S.takim.sezon;
-    if (atlama === "sezon") hedef = cek((x) => x.kulup === k);
-    else if (atlama === "takim") hedef = cek((x) => x.sezon === sz && x.kulup !== k);
-    else hedef = cek();
+    if (atlama === "sezon") hedef = cek((x) => x.kulup === k, true);
+    else if (atlama === "takim") hedef = cek((x) => x.sezon === sz && x.kulup !== k, true);
+    else hedef = cek(null, true);
     if (!hedef) { toast("Çekilecek takım kalmadı"); return; }
     S.secili = null; S.cevriliyor = true; S.takim = null; S.panelElle = null;
     const gorsel = atlama === "sezon" ? havuz().filter((x) => x.kulup === hedef.kulup) : atlama === "takim" ? havuz().filter((x) => x.sezon === hedef.sezon) : havuz();
@@ -446,7 +484,7 @@
     toast("Bu kadroda " + (taraf.ad === "Sen" ? "sana" : taraf.ad + " için") + " uygun oyuncu yok, yeniden çevriliyor");
     const oyun = S; // bu arada yeni oyun başladıysa eski oyunun çarkı çevrilmez
     if (S.cift && S.turdaSecen.length) { // öbür taraf bu kadrodan seçtiyse yalnız bu tarafa yeni kadro çekilir
-      setTimeout(() => { if (S !== oyun) return; const t = cek(); if (t) takimGeldi(t); }, 700); return;
+      setTimeout(() => { if (S !== oyun) return; const t = cek(null, true); if (t) takimGeldi(t); }, 700); return;
     }
     S.takim = null; setTimeout(() => { if (S === oyun) cevir(false); }, 700);
   }
@@ -1120,9 +1158,9 @@
   function oynaBas() {
     if (!S.cevrim) { sezonuOyna(false); return; }
     const ben = S.taraflar[S.cevrim.ben];
-    if (!hepsiDolu() || S.bitti || ben.hazir) return;
+    if (!hepsiDolu() || S.bitti || (ben.hazir && !beklemedenOlur())) return;
     ["oyna", "oynaSag"].forEach((id) => { if ($(id)) $(id).disabled = true; }); // cevap gelene kadar çift basış olmasın
-    hamleGonder({ tip: "hazir", kim: S.cevrim.ben });
+    hamleGonder({ tip: ben.hazir ? "bekleme" : "hazir", kim: S.cevrim.ben });
   }
   function bekleyenler() { // "Hazır" demeyenler: iki kişide rakibin adı, grupta adlar ya da sayı
     const l = S.taraflar.filter((t, i) => i !== S.cevrim.ben && !t.hazir).map((t) => t.ad);
@@ -1131,9 +1169,10 @@
   function oynaDugmesi(b) {
     if (!b) return;
     const ben = S.cevrim ? S.taraflar[S.cevrim.ben] : null;
-    const kalan = ben && S.taraflar.length > 2 ? cogunluk() - S.taraflar.filter((t) => t.hazir).length : 0;
+    const kalan = ben && S.taraflar.length > 2 && !S.cevrim.herkes ? gereken() - S.taraflar.filter((t) => t.hazir).length : 0;
     b.textContent = !ben ? "Sezonu oyna ▶" : ben.hazir ? (kalan > 0 ? (kalan === 1 ? "Bir" : kalan) + " kişi daha bekleniyor…" : bekleyenler() + " bekleniyor…") : "Hazır ✓";
     b.disabled = !!(ben && ben.hazir);
+    if (beklemedenOlur()) { b.textContent = "Beklemeden oyna ▶"; b.disabled = false; }
   }
   function sezonuOyna(hemen) {
     if (!S.taraflar.every((t) => t.bes.every((p) => p && p.o))) return; // beşler dolmadan oynanmaz
@@ -1454,6 +1493,7 @@
   function hazirCipi() {
     const d = S.taraflar.filter((t, i) => i !== S.cevrim.ben), h = d.filter((t) => t.hazir);
     if (!h.length) return "";
+    if (d.length > 1 && h.length === d.length && !S.taraflar[S.cevrim.ben].hazir) return '<span class="cip eksik">Herkes seni bekliyor</span>';
     return '<span class="cip tamam">' + (d.length === 1 ? kac(h[0].ad) + " hazır" : h.length + "/" + d.length + " hazır") + "</span>";
   }
   function ustCiz() {
@@ -1506,7 +1546,7 @@
             : "<div><b>" + yerKisa(yerler[i]) + "</b>boş</div>").join("") + "</div></button>";
       }).join("");
       Array.prototype.forEach.call($("grupBesler").querySelectorAll("[data-o]"), (b) => {
-        b.onclick = () => { tutmayiBitir(); gorunenYap(+b.dataset.o); ustCiz(); sahaCiz(); panelDurum(); };
+        b.onclick = () => besGoster(+b.dataset.o);
       });
     } else if (S.cift) { // sahada görünmeyen öbür beş: dokununca sahaya gelir
       const o = S.grup ? (g + 1) % S.taraflar.length : 1 - g, ot = S.taraflar[o], yerler = yerlerOf(ot); // grupta sıradaki oyuncu, dokundukça döner
@@ -1530,6 +1570,7 @@
     const p = $("panel");
     let d = "";
     if (S.cift && !S.basladi) d = "acik";
+    else if (kadromAcik()) d = S.panelElle || "acik"; // kendi beşin: çark dönerken de kapanmaz
     else if (S.takim && !S.cevriliyor && !S.bitti) d = S.panelElle || (S.secili || S.tut ? "kucuk" : "acik");
     p.classList.toggle("acik", d === "acik");
     p.classList.toggle("kucuk", d === "kucuk");
@@ -1543,22 +1584,25 @@
     const k = $("kadro");
     if (S.cevrim && !S.basladi) { beklemeCiz(); return; }
     if (S.cift && !S.basladi) { kurulumCiz(); return; }
-    if (S.cevriliyor) { k.innerHTML = '<div class="bos"><div class="buyuk">…</div>Çark dönüyor</div>'; return; }
-    if (!S.takim) {
-      const dolu = hepsiDolu();
-      k.innerHTML = dolu
+    const kadrom = panelKadrom(), dolu = hepsiDolu();
+    // Pick / Kadrom (2026-12-15, kullanıcı: "7 kişi oynarken kendi takımına bakmak zor"): odada panel ya çıkan kadroyu ya kendi beşini gösterir.
+    // 2027-01-01: Kadrom çark dönerken ve iki çevirme arasında da açık kalır
+    const gor = S.cevrim && !dolu && !S.bitti ? '<div class="secici panel-gor" id="panelGor"><button data-g="pick" class="' + (kadrom ? "" : "aktif") + '">Pick</button><button data-g="kadrom" class="' + (kadrom ? "aktif" : "") + '">Kadrom ' +
+      (5 - bosSayisi(S.taraflar[S.cevrim.ben])) + "/5</button></div>" : "";
+    const gorBagla = () => Array.prototype.forEach.call(document.querySelectorAll("#panelGor [data-g]"), (b) => { b.onclick = () => { S.panelGor = b.dataset.g; if (siradaki() !== S.cevrim.ben || b.dataset.g === "pick") S.kadromIste = b.dataset.g === "kadrom"; S.panelElle = null; kadroCiz(); panelDurum(); }; });
+    if (S.cevriliyor && !kadrom) { k.innerHTML = gor + '<div class="bos"><div class="buyuk">…</div>Çark dönüyor</div>'; gorBagla(); return; }
+    if (!S.takim && !kadrom) {
+      k.innerHTML = gor + (dolu
         ? '<div class="bos"><div class="buyuk">' + (S.cift ? "Beşler hazır" : "Beşin hazır") + "</div>" + (S.bitti ? "Sezon oynandı." : "") +
           (S.bitti ? "" : '<button class="ana-btn turuncu" id="oynaSag" style="margin-top:16px">Sezonu oyna ▶</button>') +
           (duzenlenebilir(S.gorunen) ? '<div class="ipucu">Yer değiştirmek için oyuncuya basılı tut</div>' : "") + "</div>"
         : '<div class="bos"><div class="buyuk">' + S.veri.mac + "-0</div>“Çevir”e bas: rastgele bir kulüp ve sezon çıksın, kadrosundan bir oyuncu seç." +
-          '<div class="ipucu">' + S.veri.takimlar.length + " takım-sezon, " + S.veri.takimlar.reduce((a, t) => a + t.oyuncular.length, 0) + " oyuncu-sezon</div></div>";
+          '<div class="ipucu">' + S.veri.takimlar.length + " takım-sezon, " + S.veri.takimlar.reduce((a, t) => a + t.oyuncular.length, 0) + " oyuncu-sezon</div></div>");
+      gorBagla();
       if ($("oynaSag")) { $("oynaSag").onclick = oynaBas; oynaDugmesi($("oynaSag")); }
       return;
     }
-    const t = S.takim, kadrom = panelKadrom();
-    // Pick / Kadrom (2026-12-15, kullanıcı: "7 kişi oynarken kendi takımına bakmak zor"): odada panel ya çıkan kadroyu ya kendi beşini gösterir
-    const gor = S.cevrim ? '<div class="secici panel-gor" id="panelGor"><button data-g="pick" class="' + (kadrom ? "" : "aktif") + '">Pick</button><button data-g="kadrom" class="' + (kadrom ? "aktif" : "") + '">Kadrom ' +
-      (5 - bosSayisi(S.taraflar[S.cevrim.ben])) + "/5</button></div>" : "";
+    const t = S.takim;
     k.innerHTML = '<div class="panel-ust"><div class="secili-serit" id="seciliSerit"></div><button class="panel-boy" id="panelBoy"></button></div>' + gor +
       (kadrom ? '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>' : '<div class="panel-bas">' + logo(t.logo, t.ad) + '<div><div class="adi">' + kac(t.ad) + '</div><div class="alt">' + t.lig.toUpperCase() + " " + t.sezon +
       (t.gercek ? (t.devam ? " · şu ana kadar <b>" : " · gerçek <b>") + t.gercek + "</b>" + (t.sira ? " (" + t.sira + ".)" : "") : "") + "</div></div></div>" +
@@ -1567,7 +1611,7 @@
         (!m ? "Bütün mevkiler" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : MEVKI_AD[m]) + '">' + (!m ? "Tümü" : m === "A" ? "Kısa" : m === "O" ? "Uzun" : m) + "</button>").join("") + "</div>" +
       (ayar.zor ? "" : '<select id="sirala" aria-label="Sırala">' + Object.keys(SIRALAR).map((s) => '<option value="' + s + '"' + (S.sirala === s ? " selected" : "") + ">" + SIRALAR[s] + "</option>").join("") + "</select>") + "</div>" +
       '<div class="liste" id="liste"></div><div class="ipucu" id="kadroIpucu"></div>');
-    Array.prototype.forEach.call(document.querySelectorAll("#panelGor [data-g]"), (b) => { b.onclick = () => { S.panelGor = b.dataset.g; kadroCiz(); }; });
+    gorBagla();
     $("panelBoy").onclick = () => { yaz("panelBoy", oku("panelBoy", "tam") === "yarim" ? "tam" : "yarim"); yaz("panelVh", 0); S.panelElle = "acik"; panelDurum(); listeCiz(); };
     if (kadrom) { listeCiz(); return; }
     $("ara").oninput = (e) => { S.ara = e.target.value; listeCiz(); };
@@ -1576,12 +1620,14 @@
     listeCiz();
   }
 
-  function panelKadrom() { // sıra sana yeni geldiyse panel Pick'e döner (seçmek için kadro önde); sonra istersen Kadrom'a geçersin
+  function kadromAcik() { return !!S.cevrim && S.basladi && S.panelGor === "kadrom" && !S.bitti && !hepsiDolu(); }
+  function panelKadrom() { // sıra sana geldiyse ya da sana kadro çıktıysa panel Pick'e döner; sonra istersen Kadrom'a geçersin
     if (!S.cevrim) return false;
-    const sira = siradaki(), an = S.takim ? S.takim.id + ":" + sira + ":" + S.tur : "";
-    if (sira === S.cevrim.ben && an !== S.panelAn) S.panelGor = "pick";
+    const sira = siradaki(), an = sira + ":" + S.tur + ":" + (S.takim ? S.takim.id : "");
+    if (sira === S.cevrim.ben && an !== S.panelAn) { if (S.panelGor === "kadrom") S.panelElle = null; S.panelGor = "pick"; }
+    else if (sira !== S.cevrim.ben && S.kadromIste) S.panelGor = "kadrom"; // sıran geçti: açık bıraktığın kadron geri gelir
     S.panelAn = an;
-    return S.panelGor === "kadrom";
+    return kadromAcik();
   }
   function kadromCiz(sira) { // odada kendi beşin, panelde liste gibi (yer · oyuncu · takım-sezon · VP)
     const ben = S.taraflar[S.cevrim.ben], yerler = yerlerOf(ben);
@@ -1765,7 +1811,7 @@
     for (let i = 0; i < 6 && !kod; i++) { const k = kodUret(); if (!(await Baglanti.odaOku(k))) kod = k; }
     if (!kod) throw new Error("Boş oda kodu bulunamadı");
     await Baglanti.odaKur(kod, { lig: ayar.lig, donem: S.donem.join(","), kulup: S.kulup || 0, sim: ayar.sim, format: S.grup ? "lig" : ayar.format, surum: SURUM, kaynak: S.grup ? "cark" : S.kaynak, sabit: sabitId || "", tohum: "oda:" + kod + ":" + Math.random(), kuran: b.uid, zaman: Date.now(),
-      grup: S.grup ? 1 : 0, kisi: S.grup ? S.grupKisi : 2 });
+      grup: S.grup ? 1 : 0, kisi: S.grup ? S.grupKisi : 2, herkes: 1 });
     await Baglanti.oyuncuYaz(kod, 0, { ad: ad, uid: b.uid, surum: SURUM });
     await odayaBaglan(kod);
   }
@@ -1808,7 +1854,7 @@
     if (!S.donem.length) S.donem = DONEMLER[ayar.lig].slice();
     S.kulup = kulupGecerli(ayar.lig, +oda.ayar.kulup || 0, S.donem); // eski odalarda yok: bütün kulüpler
     donemCiz(); kulupCiz(); kuralYaz();
-    S.cevrim = { kod: kod, ben: ben, uid: b.uid, islenen: {}, kuyruk: [], kapat: null, toplu: true, yeniIstek: null, tohumKok: oda.ayar.tohum };
+    S.cevrim = { kod: kod, ben: ben, uid: b.uid, islenen: {}, kuyruk: [], kapat: null, toplu: true, yeniIstek: null, tohumKok: oda.ayar.tohum, herkes: !!oda.ayar.herkes };
     S.oyunNo = 0; S.odaSkor = S.taraflar.map(() => 0); S.odaSira = []; S.yeniHazir = {}; S.skorlu = false; S.bakiyor = {};
     S.gorunen = ben;
     if (S.kaynak === "sabit") {
@@ -1821,11 +1867,13 @@
   }
   function odadanCik() { if (S.cevrim && S.cevrim.kapat) S.cevrim.kapat(); S.cevrim = null; adresiAyarla(null); }
 
-  // çevrim içi görünüm: sıra kimdeyse saha onun beşi (rakibin seçimini izlersin), boşta kendi beşin
+  // çevrim içi görünüm: sıra kimdeyse saha onun beşi (rakibin seçimini izlersin), boşta kendi beşin; elle açtığın beş varsa o (besGoster)
   function gorunumGuncelle() {
     if (!S.cevrim || S.tut) return;
     const s = siradaki();
-    S.gorunen = s !== null && !S.bitti && S.basladi ? s : S.cevrim.ben;
+    if (s === S.cevrim.ben || S.bitti || !S.basladi) S.izle = null;
+    else if (S.benIzle && (S.izle === null || S.izle === undefined)) S.izle = S.cevrim.ben;
+    S.gorunen = S.izle !== null && S.izle !== undefined ? S.izle : s !== null && !S.bitti && S.basladi ? s : S.cevrim.ben;
   }
   function bakiyorGonder(k) { // rakip telefonunda "X bakıyor" görünsün diye seçili oyuncu odaya yazılır
     if (!S.cevrim) return;
@@ -1847,7 +1895,7 @@
     if (atla === "takim") aday = aday.filter((x) => x.sezon === S.takim.sezon && x.kulup !== S.takim.kulup);
     if (!aday.length && S.grup && !atla) aday = havuz(); // kalabalık grupta dar havuz biterse takım-sezonlar yeniden çıkabilir
     if (!aday.length) { toast("Çekilecek takım kalmadı"); return; }
-    hamleGonder({ tip: "cevir", kim: S.cevrim.ben, id: aday[Math.floor(Math.random() * aday.length)].id, yeni: yeni, atla: atla });
+    hamleGonder({ tip: "cevir", kim: S.cevrim.ben, id: carkSec(aday, Math.random).id, yeni: yeni, atla: atla });
   }
 
   // iki telefon farklı sürümdeyse seri ve sezonlar farklı hesaplanır: kalıcı uyarı ve yenile düğmesi
@@ -1859,21 +1907,33 @@
     try { if (sessionStorage.getItem("p300yenile") === yeni) return false; sessionStorage.setItem("p300yenile", yeni); } catch (e) { return false; }
     location.reload(); return true;
   }
-  // Arka plandan öne gelince (en çok dakikada bir) yeni sürüm var mı bakılır. Odadaysa ya da ekranda oyun yoksa hemen yenilenir;
-  // tek başına oyunun ortasında ya da sonuç ekranındaysa yenileme seçimleri sileceği için yalnız uyarı çıkar.
-  let surumBakis = 0;
+  // Yeni sürüm bildirimi (2027-01-01, kullanıcı: "güncelleme yaptığımda eski sürüm olanlara bildirim gitsin, oyunu kapatsınlar"): açık sayfa
+  // öne gelince ve 3 dakikada bir bakar. Odada ya da ekranda oyun yokken kendisi yenilenir (oda hamlelerden yeniden kurulur); tek başına
+  // oyunun ortasında tam ekran bildirim çıkar, "Oyunu bitireyim" denirse uyarı şeridi kalır ve yeni oyunda yenilenir.
+  let surumBakis = 0, yeniSurum = null, surumErtele = null;
   async function surumYokla() {
     if (document.visibilityState !== "visible" || Date.now() - surumBakis < 60000 || !/^\d{8}[a-z]*$/.test(SURUM)) return;
     surumBakis = Date.now();
     let yeni = null;
     try { const m = (await (await fetch("./?surum=" + Date.now(), { cache: "no-store" })).text()).match(/oyun\.js\?v=([0-9a-z]+)/); yeni = m && m[1]; } catch (e) { return; } // çevrimdışı
-    if (!yeni || yeni <= SURUM) return;
-    const bos = S.taraflar.every((t) => t.bes.every((p) => !p));
-    if ((S.cevrim || bos) && surumYenile(yeni)) return;
-    if (!$("surumUyari")) { const e = document.createElement("div"); e.id = "surumUyari"; e.className = "surum-uyari"; document.body.appendChild(e); }
-    $("surumUyari").innerHTML = '<span>Yeni sürüm var</span><button onclick="location.reload()">Yenile</button>';
+    if (yeni && yeni > SURUM) { yeniSurum = yeni; surumUygula(); }
+  }
+  function surumUygula() {
+    if (!yeniSurum) return;
+    const bos = S.taraflar.every((t) => t.bes.every((p) => !p)), yaziyor = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "");
+    if ((S.cevrim || (bos && !yaziyor)) && surumYenile(yeniSurum)) return;
+    const kucuk = surumErtele === yeniSurum;
+    let e = $("surumUyari");
+    if (!e) { e = document.createElement("div"); e.id = "surumUyari"; document.body.appendChild(e); }
+    e.className = kucuk ? "surum-uyari" : "surum-perde";
+    e.innerHTML = kucuk ? '<span>Yeni sürüm var</span><button data-yenile="1">Yenile</button>'
+      : '<div><h3>Yeni sürüm geldi</h3><p>Oyunu kapatıp yeniden aç ya da Yenile\'ye bas. Eski sürümde sonuçlar farklı çıkabilir.</p><button class="ana-btn" data-yenile="1">Yenile</button>' +
+        (bos ? "" : '<button class="ana-btn ikincil" data-ertele="1">' + (S.bitti ? "Sonuca bakayım" : "Oyunu bitireyim") + "</button>") + "</div>";
+    e.querySelector("[data-yenile]").onclick = () => location.reload();
+    const er = e.querySelector("[data-ertele]"); if (er) er.onclick = () => { surumErtele = yeniSurum; surumUygula(); };
   }
   document.addEventListener("visibilitychange", surumYokla);
+  setInterval(surumYokla, 180000);
   function surumDenetle(rakip, odaAyar) {
     if (rakip && rakip.surum > SURUM ? surumYenile(rakip.surum) : !rakip && odaAyar && odaAyar.surum > SURUM && surumYenile(odaAyar.surum)) return;
     let mesaj = "";
@@ -1885,7 +1945,7 @@
       mesaj = "Bu oda başka bir sürümle kuruldu: ikiniz de sayfayı yenileyin.";
     }
     let e = $("surumUyari");
-    if (!mesaj) { if (e) e.remove(); return; }
+    if (!mesaj) { if (e && !yeniSurum) e.remove(); return; }
     if (!e) { e = document.createElement("div"); e.id = "surumUyari"; e.className = "surum-uyari"; document.body.appendChild(e); }
     e.innerHTML = "<span>" + mesaj + '</span><button onclick="location.reload()">Yenile</button>';
   }
@@ -1938,8 +1998,9 @@
         if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(tr.ad + " atlama hakkını kullandı");
       }
       if (!t || (S.takim && !h.yeni) || S.bitti) return; // aynı anda iki çevirme: ilki geçerli
-      S.cekilen[t.id] = 1; S.secili = null; S.ara = ""; S.suzgec = 0; S.panelElle = null;
+      S.cekilen[t.id] = 1; S.secili = null; S.ara = ""; S.suzgec = 0; if (!kadromAcik()) S.panelElle = null;
       if (S.cevrim.toplu) { S.takim = t; makaraCiz(t, false); return; }
+      gecmisEkle(t); // odada herkesin çevirdiği sayılır
       S.takim = null; S.cevriliyor = true; ciz();
       const gorsel = havuz(); let adim = 0;
       const tik = setInterval(() => {
@@ -1957,8 +2018,11 @@
       S.son = { taraf: h.kim, i: h.i };
       if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) { // rakibin seçimi: onun beşi birkaç saniye sahada
         toast(taraf.ad + ": " + o.ad + " → " + yerAdi(yerlerOf(taraf)[h.i]));
-        S.secili = null; S.tut = true; gorunenYap(h.kim); clearTimeout(S.tutZ);
-        S.tutZ = setTimeout(() => { S.tut = false; gorunumGuncelle(); ciz(); }, AI_GOSTER_MS);
+        S.secili = null;
+        if (S.izle === null || S.izle === undefined) { // elle açtığın beş varsa ekran ona geçmez
+          S.tut = true; gorunenYap(h.kim); clearTimeout(S.tutZ);
+          S.tutZ = setTimeout(() => { S.tut = false; gorunumGuncelle(); ciz(); }, AI_GOSTER_MS);
+        }
       }
       if (hepsiDolu()) { S.takim = null; return; } // beşler doldu: iki taraf da "Hazır" deyince sezon oynanır, oda skoruna işlenir
       if (S.grup) S.takim = null; // grupta kadro yalnız çevirenin: sıradaki kendi çarkını çevirir
@@ -1973,21 +2037,27 @@
       if (!t || t.hazir || !hepsiDolu()) return;
       t.hazir = true;
       if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(t.ad + " hazır");
-      // 2026-12-18 (kullanıcı): çoğunluk "Hazır" deyince sezon oynanır (3'te 2); kalanların beşi olduğu gibi kilitlenir
-      if (S.taraflar.filter((x) => x.hazir).length >= cogunluk()) { S.taraflar.forEach((x) => { x.hazir = true; }); odaSkorla(); }
-    } else if (h.tip === "yeni") { // aynı odada yeni oyun: 2026-12-18 (kullanıcı) çoğunluk "hazır" deyince başlar (3'te 2, 5'te 3); çift basış tek sayılır
+      // herkes hazır deyince sezon oynanır (2026-12-18'de çoğunluktu; 2027-01-01 kullanıcı: kimsenin hazırı alınmadan oynanmasın)
+      hazirBak(S.taraflar.filter((x) => x.hazir).length >= gereken());
+    } else if (h.tip === "bekleme") { // gelmeyeni beklemeden oyna: yalnız hazır olan basabilir, çoğunluk hazırken; kalanların beşi olduğu gibi kilitlenir
+      const t = S.taraflar[h.kim], eksik = S.taraflar.filter((x) => !x.hazir).map((x) => x.ad);
+      if (!t || !t.hazir || S.bitti || !eksik.length || !hepsiDolu() || S.taraflar.length - eksik.length < cogunluk()) return;
+      if (!S.cevrim.toplu) toast(t.ad + ", " + eksik.join(" ve ") + " beklenmeden başlattı");
+      hazirBak(true);
+    } else if (h.tip === "yeni") { // aynı odada yeni oyun: herkes "hazır" deyince başlar (2027-01-01; önce çoğunluktu); çift basış tek sayılır
       if (!hepsiDolu() || !S.taraflar[h.kim] || S.yeniHazir[h.kim]) return;
       odaSkorla(); // "Hazır"dan önceki odalarda sezon beşler dolunca oynanırdı: skor burada işlenir (yeni odada zaten işlenmiştir)
       S.yeniHazir[h.kim] = true;
-      if (S.taraflar.filter((t, i) => S.yeniHazir[i]).length >= cogunluk()) {
+      if (S.taraflar.filter((t, i) => S.yeniHazir[i]).length >= gereken()) {
         oyunSifirla();
-        if (!S.cevrim.toplu) toast("Çoğunluk hazır: " + (S.oyunNo + 1) + ". oyun başladı");
+        if (!S.cevrim.toplu) toast((S.cevrim.herkes ? "Herkes hazır: " : "Çoğunluk hazır: ") + (S.oyunNo + 1) + ". oyun başladı");
       } else {
         if (h.kim !== S.cevrim.ben && !S.cevrim.toplu) toast(S.taraflar[h.kim].ad + " yeni oyuna hazır");
         yeniDurumCiz();
       }
     }
   }
+  function hazirBak(tamam) { if (tamam) { S.taraflar.forEach((x) => { x.hazir = true; }); odaSkorla(); } bekleSay(); }
   // oda sıralaması (2026-12-17, kullanıcı): her oyunun 1.-N. sırası tutulur; madalya tablosu gibi önce birincilik, eşitse ikincilik… sayısı
   function odaTablosu() {
     if (!S.cevrim || !S.odaSira || !S.odaSira.length) return "";
@@ -2002,12 +2072,25 @@
       "</tbody></table></div></div>";
   }
   function cogunluk() { return Math.floor(S.taraflar.length / 2) + 1; } // yarıdan fazlası: 2'de 2, 3'te 2, 5'te 3, 8'de 5
+  // 2027-01-01 (kullanıcı: "çoğunluk hazır verince senden hazır almadan oyunu oynatıyor"): sezon da yeni oyun da herkes hazır deyince başlar.
+  // Daha önce kurulmuş odalarda (ayar.herkes yok) hamleler aynı okunsun diye çoğunluk kuralı sürer.
+  function gereken() { return S.cevrim && S.cevrim.herkes ? S.taraflar.length : cogunluk(); }
+  // Biri telefonu kapatıp giderse oda kilitlenmesin: çoğunluk hazırken BEKLE_MS geçince hazır olanlar "Beklemeden oyna"yı görür
+  const BEKLE_MS = 120000;
+  function bekleSay() {
+    const n = S.taraflar.filter((t) => t.hazir).length;
+    if (S.bitti || n < cogunluk() || n === S.taraflar.length) { S.bekleBas = 0; clearTimeout(S.bekleZ); return; }
+    if (S.bekleBas) return;
+    S.bekleBas = Date.now(); const s = S;
+    S.bekleZ = setTimeout(() => { if (S === s && !S.bitti) ciz(); }, BEKLE_MS + 50);
+  }
+  function beklemedenOlur() { return !!(S.cevrim && S.cevrim.herkes && S.bekleBas && !S.bitti && S.taraflar[S.cevrim.ben].hazir && Date.now() - S.bekleBas >= BEKLE_MS); }
   function yeniDurumCiz() { // sonuç ekranında "yeni oyuna hazır" düğmesi ve bekleme satırı
     if (!S.cevrim || !S.yeniHazir) return;
     const hazir = S.taraflar.filter((t, i) => S.yeniHazir[i]).length;
     const b = $("rovans"), d = $("yeniDurum");
     if (b) { const ben = !!S.yeniHazir[S.cevrim.ben]; b.disabled = ben; b.textContent = ben ? "Hazırsın · bekleniyor" : (S.oyunNo + 2) + ". oyuna hazırım"; }
-    if (d) d.innerHTML = (hazir ? "Hazır: <b>" + hazir + "/" + S.taraflar.length + "</b> · " : "") + cogunluk() + " kişi hazır deyince " + (S.oyunNo + 2) + ". oyun başlar";
+    if (d) d.innerHTML = (hazir ? "Hazır: <b>" + hazir + "/" + S.taraflar.length + "</b> · " : "") + (gereken() === S.taraflar.length ? "Herkes" : gereken() + " kişi") + " hazır deyince " + (S.oyunNo + 2) + ". oyun başlar";
   }
   // oyun bitti: oda skoruna işle (ortak tohumdan, iki tarafta aynı; "Hazır"dan sonra yerler değişmez)
   function odaSkorla() {
@@ -2021,7 +2104,7 @@
   }
   function oyunSifirla() {
     tutmayiBitir();
-    S.oyunNo++; S.skorlu = false; S.yeniHazir = {};
+    S.oyunNo++; S.skorlu = false; S.yeniHazir = {}; S.izle = null; S.bekleBas = 0; clearTimeout(S.bekleZ);
     S.tohum = S.cevrim.tohumKok + ":" + S.oyunNo;
     S.taraflar.forEach((t) => { t.bes = [null, null, null, null, null]; t.atlaHak = 1; t.hazir = false; });
     S.alinan = {}; S.cekilen = {}; S.tur = 0; S.turdaSecen = []; S.son = null; S.secili = null; S.bitti = false;
@@ -2141,7 +2224,7 @@
     kap.addEventListener("pointermove", (e) => { if (z && xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 10) iptal(); });
     kap.addEventListener("contextmenu", (e) => { if (e.target.closest(".pul.tasinir")) e.preventDefault(); });
   })();
-  $("yzBes").onclick = () => { if (!S.cift) return; tutmayiBitir(); gorunenYap(S.grup ? (S.gorunen + 1) % S.taraflar.length : 1 - S.gorunen); ustCiz(); sahaCiz(); panelDurum(); };
+  $("yzBes").onclick = () => { if (!S.cift) return; besGoster(S.grup ? (S.gorunen + 1) % S.taraflar.length : 1 - S.gorunen); };
   // Telefonda kadro paneli: tutamağa dokun → aç / indir; tutamaktan sürükle → büyüt / küçült (2026-11-19, kullanıcı)
   let surukY = null, surukH = 0, suruklendi = false;
   const surukBas = (y) => { if (window.innerWidth >= 900) return; surukY = y; surukH = $("panel").getBoundingClientRect().height; suruklendi = false; };
@@ -2330,7 +2413,7 @@
   if (/denge-testi/.test(location.search)) window.DengeTesti = function (lig, n, tohum, secici) { // secici "vp": oyuncuyu güç yerine VP'ye bakarak seçer (gizli gücü bilmeyen oyuncu);
     // "bakan": VP'ye ve beşinin sahadaki kurallarına bakar, ileriyi düşünür (boş yerleri düz oyuncunun alacağı türden 5 rastgele örnekle
     // doldurup ortalar), kimyayı bilmez; "saha": aynısı ama VP yerine gizli gücü bilir. Hepsi aynı çarkı görür: bakan / saha − vp = beceri farkı
-    const eski = { veri: S.veri, sistem: S.sistem, taraflar: S.taraflar, tohum: S.tohum, sim: S.sim, kaynak: S.kaynak };
+    const eski = { veri: S.veri, sistem: S.sistem, taraflar: S.taraflar, tohum: S.tohum, sim: S.sim, kaynak: S.kaynak, cekilen: S.cekilen };
     S.veri = window.VERI[lig]; S.sistem = lig === "tbl" ? "ao" : "bes"; S.sim = "klasik"; S.kaynak = "serbest";
     const rng = mulberry(tohum || 1), rng2 = mulberry(99), T = S.veri.takimlar, N = S.veri.mac, minTr = MIN_TR_LIG[lig];
     const enVp = T.map((x) => x.oyuncular.reduce((a, o) => (o.vp > a.vp ? o : a)));
@@ -2339,7 +2422,9 @@
       for (let i = 0; i < n; i++) {
         const taraf = yeniTaraf("Test", false, null, lig), yer = yerlerOf(taraf), bos = [0, 1, 2, 3, 4]; let tr = 0;
         for (let tur = 0; tur < 5; tur++) {
-          const t = T[Math.floor(rng() * T.length)], gerek = Math.max(0, minTr - tr) >= 5 - tur; let en = null;
+          if (!tur) S.cekilen = {};
+          const t = window.cesitliCark ? carkSec(T.filter((x) => !S.cekilen[x.id]), rng) : T[Math.floor(rng() * T.length)], gerek = Math.max(0, minTr - tr) >= 5 - tur; let en = null;
+          if (window.cesitliCark) { S.cekilen[t.id] = 1; gecmisEkle(t); } // oyundaki çeşitli çarkla ölçüm
           t.oyuncular.forEach((o) => { if (gerek && !o.tr) return; bos.forEach((b) => { const v = (secici === "vp" ? o.vp || 0 : o.g) * uyumCarpan(o, yer[b]); if (!en || v > en.v) en = { o: o, b: b, v: v }; }); });
           if (secici === "bakan" || secici === "saha") {
             const ornek = [0, 1, 2, 3, 4].map(() => bos.slice(1).map(() => enVp[Math.floor(rng2() * enVp.length)])); en = null;
